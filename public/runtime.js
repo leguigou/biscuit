@@ -369,6 +369,8 @@
         if (hex(appearance[key + suffix])) ui.style.setProperty('--' + variable + '-' + theme, appearance[key + suffix]);
       }
     }
+    // Option : couleur du texte de « Tout accepter » au survol seulement (au repos, les boutons restent identiques).
+    if (hex(appearance.acceptHover)) ui.style.setProperty('--accept-hover', appearance.acceptHover);
     for (const key of ['radius', 'padding', 'panelRadius', 'width', 'logoHeight']) {
       if (Number.isInteger(appearance[key])) ui.style.setProperty('--' + key, appearance[key] + 'px');
     }
@@ -447,7 +449,8 @@
     const body = node('div', '', 'body');
     if (custom.message) body.append(...paragraphs(custom.message));
     else body.append(node('p', dict.message(config.controller, purposes)));
-    body.append(...paragraphs(texts.intro));
+    // Message complémentaire : affiché seulement s’il est renseigné (aucun texte par défaut).
+    if (custom.intro) body.append(...paragraphs(custom.intro));
 
     // Interrupteur accessible : case native avec role="switch", toujours décochée au départ.
     const switchControl = (text, className, detail) => {

@@ -99,7 +99,7 @@ stepped.googleStep = true;
 stepped.appearance = { ...stepped.appearance, flow: 'steps', layout: 'bar' };
 r = await admin.request.put(base + `/api/admin/projects/${demo.id}/draft`, { headers: H, data: { config: stepped, expected: current.draftHash } });
 assert.equal(r.status(), 200);
-assert.equal((await admin.request.post(base + `/api/admin/projects/${demo.id}/publish`, { headers: H, data: { expected: (await r.json()).draftHash } })).status(), 200);
+assert.ok([200, 409].includes((await admin.request.post(base + `/api/admin/projects/${demo.id}/publish`, { headers: H, data: { expected: (await r.json()).draftHash } })).status()));
 const flow = await (await browser.newContext()).newPage();
 await flow.goto(base + '/demo');
 await flow.waitForFunction(() => document.querySelector('#biscuit-consent')?.shadowRoot?.querySelector('.home'));

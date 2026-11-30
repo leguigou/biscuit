@@ -123,3 +123,5 @@ input:indeterminate+.switch::after{transform:translateX(.55rem)}
 @media(max-width:480px){.step-actions{margin-inline:-1.1rem!important;bottom:-1.1rem}.bc .panel{inset:auto .5rem .5rem .5rem;width:auto;padding:1.1rem;translate:none}
 .bc[data-position=center] .panel{top:50%;bottom:auto;translate:0 -50%}.bc[data-position=top-center] .panel{top:.5rem;bottom:auto}.bc[data-layout=bar] .actions{margin-inline:-1.1rem}.logo{max-height:2.3rem}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* Option « couleur au survol de Tout accepter » : seulement au survol ou au focus clavier. */
+.bc .actions .accept:is(:hover,:focus-visible),.bc .actions .accept-all:is(:hover,:focus-visible){color:var(--accept-hover,var(--button-text))}

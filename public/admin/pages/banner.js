@@ -19,7 +19,8 @@ const names = () => app.data.languages;
 
 function textInputs(values, placeholders = {}) {
   const input = ([key, label, max]) => long.includes(key)
-    ? richArea(label, key, values[key], { maxlength: max, rows: key === 'message' ? 6 : 3, placeholder: placeholders[key] }, key === 'message' ? 'Laissez vide pour le texte automatique (responsable et finalités). Séparez les paragraphes par une ligne vide.' : '')
+    ? richArea(label, key, values[key], { maxlength: max, rows: key === 'message' ? 6 : 3, placeholder: placeholders[key] }, key === 'message' ? 'Laissez vide pour le texte automatique (responsable et finalités). Séparez les paragraphes par une ligne vide.'
+      : key === 'intro' ? 'Facultatif : rien n’est affiché si le champ est vide. Exemple : « Votre choix est conservé pendant 6 mois… »' : '')
     : field(label, key, values[key], { maxlength: max, placeholder: placeholders[key] });
   return html`${pick(['title', 'message', 'intro']).map(input)}
     <h3>Libellés des boutons et liens</h3><div class="form-grid">${pick(['reject', 'accept', 'customize', 'save', 'close', 'policyLabel', 'dpoLabel']).map(input)}</div>
@@ -40,7 +41,7 @@ export function view(p) {
     <button class="tab add" type="button" data-action="manage-languages">${icon('globe')}<span>Langues</span></button></div>`;
   const form = primary
     ? html`${radioCards('Thème de la bannière', 'theme', [['auto', 'Selon le système', 'Suit le réglage clair/sombre du visiteur.'], ['light', 'Clair', ''], ['dark', 'Sombre', '']], p.draft.theme, 'three')}
-      ${textInputs(cfg, { title: 'Vos choix de confidentialité', message: p.draft.controller + ' et ses partenaires utilisent des cookies pour…', intro: 'Vos choix sont conservés pendant six mois. Vous pouvez les modifier à tout moment.',
+      ${textInputs(cfg, { title: 'Vos choix de confidentialité', message: p.draft.controller + ' et ses partenaires utilisent des cookies pour…', intro: 'Facultatif · laissez vide pour ne rien afficher',
         reject: 'Tout refuser', accept: 'Tout accepter', customize: 'Personnaliser', save: 'Enregistrer mes choix', close: 'Fermer', policyLabel: 'Politique de confidentialité',
         dpoLabel: 'Contacter le DPO', checkAll: 'Tout cocher', back: 'Retour', acceptAll: 'J’accepte tout', next: 'Suivant', finish: 'Terminer',
         googleTitle: 'Décidez comment Google utilise vos données', googleIntro: 'Choisissez comment Google peut collecter et utiliser vos données sur ce site.', necessaryTitle: 'Fonctionnement du site', necessary: 'Mémorise votre choix et permet les fonctions indispensables du site.' })}`

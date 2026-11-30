@@ -22,7 +22,10 @@ export function view(p) {
       ['Capture HAR (recommandée) :', 'dans une fenêtre de navigation privée, ouvrez les outils de développement (F12), onglet Réseau, parcourez le site sans accepter, puis « Exporter au format HAR ». Elle montre aussi les cookies posés par JavaScript.'],
       ['Confidentialité :', 'seuls les noms de domaines, les noms de cookies et les identifiants de balises sont relevés : aucune valeur de cookie, aucun paramètre d’URL.']
     ])}
-    <section class="card"><form id="har-form">${dropzone('har', 'Déposez une capture HAR', 'Analyse locale dans votre navigateur · 25 Mo maximum', '.har,application/json')}</form></section>
+    <section class="card"><h2>${icon('globe')}Sites explorés</h2><p>Les origines autorisées du projet (Vue d’ensemble → Paramètres du projet), jusqu’à 3 sites et 12 pages :</p>
+      <ul class="chips">${p.draft.origins.slice(0, 3).map(origin => html`<li>${origin}</li>`)}</ul>
+      <p class="hint">Le serveur Biscuit doit pouvoir joindre ces sites : un site protégé par mot de passe ou réservé à certaines adresses IP ne peut pas être exploré, utilisez alors une capture HAR.</p></section>
+    <section class="card spaced"><form id="har-form">${dropzone('har', 'Déposez une capture HAR', 'Analyse locale dans votre navigateur · 25 Mo maximum', '.har,application/json')}</form></section>
     ${state?.loading ? html`<section class="card spaced"><p class="loading" role="status">${icon('inventory')} Exploration des origines du projet, jusqu’à 40 secondes…</p></section>` : ''}
     ${result ? html`
       <div class="stats metrics">${stat(state.source, state.detail, state.source.startsWith('Capture') ? 'upload' : 'globe')}

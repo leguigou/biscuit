@@ -5,7 +5,7 @@ import { action, colorField, field, flash, heading, modal, note, radioCards, ran
 
 export const title = 'Apparence';
 const keys = ['light', 'dark', 'bgLight', 'textLight', 'accentLight', 'bgDark', 'textDark', 'accentDark', 'buttonTextLight', 'buttonTextDark', 'side', 'label', 'layout', 'font', 'reopenMode', 'reopenStyle', 'logo',
-  'position', 'logoPosition', 'backdrop', 'flow'];
+  'position', 'logoPosition', 'backdrop', 'flow', 'acceptHover'];
 const numbers = ['radius', 'padding', 'panelRadius', 'width', 'logoHeight'];
 function read(form) {
   const data = new FormData(form);
@@ -27,6 +27,9 @@ export function view(p) {
       ${note('Cliquez sur une pastille ou sur la pipette pour prélever une couleur à l’écran (logo, site). L’aperçu se met à jour en direct.')}
       ${palette('Thème clair', 'Light', ['#fbfaff', '#221e43', '#5146a8', '#5146a8', '#ffffff'])}${palette('Thème sombre', 'Dark', ['#1e2139', '#f5f2ff', '#a2efd6', '#a2efd6', '#132b32'])}
       ${note('Une seule couleur pour « Tout refuser » et « Tout accepter » : la CNIL exige un effort et une visibilité équivalents. Le texte des boutons s’adapte au contraste.', '', 'shield')}
+      <div class="palette"><h4>Survol de « Tout accepter »</h4>
+        ${colorField('Couleur du texte au survol', 'acceptHover', style.acceptHover, '#00a86b', 'Aucune', 'Facultatif. S’applique au survol et au focus clavier de « Tout accepter » et « J’accepte tout » uniquement.')}
+        ${note('Mettre en avant l’acceptation par rapport au refus peut être jugé contraire à la recommandation de la CNIL (refus aussi simple et visible que l’acceptation). Au repos, les boutons restent identiques ; faites valider ce choix par votre DPO.', 'warn', 'warn')}</div>
       <h3>Mise en page</h3>
       ${radioCards('Parcours de choix', 'flow', [['single', 'Un seul écran', '« Personnaliser » déplie toutes les finalités sous le texte.'],
         ['steps', 'Par étapes', 'Accueil, puis un écran par finalité avec Retour, J’accepte tout et Suivant.']], style.flow || 'single', 'two')}
