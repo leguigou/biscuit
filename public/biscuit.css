@@ -44,7 +44,7 @@ h2:focus:not(:focus-visible){outline:0}
 .equal,.reopen{display:block;color:var(--button-text);background:var(--button-fill);border:1px solid var(--button-fill);font-weight:700;padding:.7rem .8rem;border-radius:.7rem;transition:filter .15s,transform .15s}
 .equal:hover,.reopen:hover{filter:brightness(1.08)}
 .equal:active{transform:translateY(1px)}
-.reject{order:1}.accept{order:2}
+.reject,.back{order:1}.accept{order:2}
 .customize,.save{order:3;grid-column:1/-1;color:var(--action);background:transparent;border-color:transparent;text-decoration:underline;text-underline-offset:.2em;font-weight:650}
 .save{color:var(--button-text);background:var(--button-fill);border-color:var(--button-fill);text-decoration:none;font-weight:700}
 .text{color:var(--action);background:transparent;border:0;padding:.55rem;text-decoration:underline;text-underline-offset:.2em}
@@ -56,7 +56,7 @@ h2:focus:not(:focus-visible){outline:0}
 .bc[data-layout=bar] .actions{grid-template-columns:repeat(3,1fr);gap:0;margin:1rem -1.4rem 0;border-top:1px solid var(--edge);position:sticky;bottom:0;background:var(--bg)}
 .bc[data-layout=bar] .actions .equal{order:0;grid-column:auto;border-radius:0;border:0;border-inline-end:1px solid var(--edge);padding:.95rem .5rem;text-decoration:none;font-weight:700;color:var(--button-text);background:var(--button-fill)}
 .bc[data-layout=bar] .actions .equal:last-child{border-inline-end:0}
-.bc[data-layout=bar] .actions .reject{order:1}.bc[data-layout=bar] .actions .customize,.bc[data-layout=bar] .actions .save{order:2}.bc[data-layout=bar] .actions .accept{order:3}
+.bc[data-layout=bar] .actions .reject,.bc[data-layout=bar] .actions .back{order:1}.bc[data-layout=bar] .actions .customize,.bc[data-layout=bar] .actions .save{order:2}.bc[data-layout=bar] .actions .accept{order:3}
 .bc[data-layout=bar] .links{margin-bottom:.2rem}
 .reopen{position:fixed;z-index:2147483645;inset:auto 1rem 1rem auto;box-shadow:0 6px 24px #10112b44;font-size:.92rem;border-radius:var(--radius,.7rem);padding:var(--padding,.65rem) .9rem;max-width:calc(100vw - 2rem);overflow-wrap:anywhere}
 .bc[data-icon=true] .reopen{display:grid;place-items:center;width:3rem;height:3rem;padding:0;border-radius:var(--radius,50%)}
