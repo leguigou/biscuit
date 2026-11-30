@@ -100,6 +100,11 @@ root.addEventListener('click', async event => {
   const button = event.target.closest('button');
   if (!button || !root.contains(button)) return;
   const { action: command, project: id, page: target } = button.dataset;
+  if (command === 'restart-preview') {
+    // L’aperçu ne mémorise aucun choix : le recharger revient à la première visite.
+    button.closest('.frame-card').querySelector('iframe').contentWindow.location.reload();
+    return;
+  }
   if (command === 'menu') { root.querySelector('.shell').classList.toggle('menu-open'); return; }
   if (command === 'theme') {
     const theme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';

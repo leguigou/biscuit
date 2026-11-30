@@ -495,3 +495,6 @@ td .tip{margin-top:.3rem;color:var(--warn)}
 :root:not([data-theme=dark]) .login-card input{color:var(--text);background:var(--input);border-color:var(--line-strong)}
 :root:not([data-theme=dark]) .login-card .field-label{color:var(--text)}
 :root:not([data-theme=dark]) .login-card .btn.primary{color:var(--on);background:linear-gradient(135deg,var(--action-2),var(--action));box-shadow:0 8px 24px color-mix(in srgb,var(--action) 35%,transparent)}
+.frame-card{position:relative}
+.frame-restart{position:absolute;top:.8rem;right:.8rem;z-index:2;background:var(--card)}
+.preview-page.embedded #restart{display:none}
