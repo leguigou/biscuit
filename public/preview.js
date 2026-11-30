@@ -17,3 +17,6 @@ if (/^[a-f\d]{24}$/.test(id || '')) {
     }
   });
 } else document.querySelector('#preview-error').textContent = 'Choisissez un projet dans le back-office.';
+
+// Recommencer comme un nouveau visiteur : l’aperçu ne garde aucun choix, un rechargement suffit.
+document.querySelector('#restart')?.addEventListener('click', () => location.reload());

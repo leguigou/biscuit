@@ -20,7 +20,7 @@ export function view(p) {
     ${colorField('Fond de la fenêtre', 'bg' + suffix, style['bg' + suffix], defaults[0])}${colorField('Texte', 'text' + suffix, style['text' + suffix], defaults[1])}
     ${colorField('Liens et interrupteurs', 'accent' + suffix, style['accent' + suffix], defaults[2])}${colorField('Boutons de choix', suffix === 'Light' ? 'light' : 'dark', style[suffix === 'Light' ? 'light' : 'dark'], defaults[3])}</div></div>`;
   return html`${heading('Apparence', 'Couleurs, mise en page et bouton de réouverture de la fenêtre de consentement.', action('Rétablir les valeurs par défaut', 'reset-appearance', 'btn ghost', 'updates'))}
-    <div class="banner-grid sticky-preview"><section class="card frame-card"><iframe id="live-preview" title="Aperçu interactif du style" src="${'/preview?project=' + p.id + '&embedded=1'}"></iframe></section>
+    <div class="banner-grid sticky-preview"><section class="card frame-card"><button type="button" class="btn small ghost frame-restart" data-action="restart-preview">${icon('updates')}<span>Recommencer le test</span></button><iframe id="live-preview" title="Aperçu interactif du style" src="${'/preview?project=' + p.id + '&embedded=1'}"></iframe></section>
     <section class="card"><form id="appearance-form"><h2>${icon('style')}Couleurs</h2>
       ${note('Cliquez sur une pastille ou sur la pipette pour prélever une couleur à l’écran (logo, site). L’aperçu se met à jour en direct.')}
       ${palette('Thème clair', 'Light', ['#fbfaff', '#221e43', '#5146a8', '#5146a8'])}${palette('Thème sombre', 'Dark', ['#1e2139', '#f5f2ff', '#a2efd6', '#a2efd6'])}

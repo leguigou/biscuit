@@ -654,9 +654,9 @@
       openPanel = focus => {
         panel.hidden = false;
         close.hidden = !choice;
-        choices.hidden = !choice;
-        save.hidden = !choice;
-        options.hidden = Boolean(choice);
+        choices.hidden = true;
+        save.hidden = true;
+        options.hidden = false;
         load();
         syncReopen();
         if (focus) title.focus();
@@ -734,11 +734,21 @@
     window.addEventListener('hashchange', fromHash);
     if (preview) {
       // Aperçu du back-office : application en direct des réglages d’apparence non enregistrés.
-      window.addEventListener('message', event => {
+      // Les couleurs et positions s’appliquent sur place ; un changement de parcours ou de bouton redessine la bannière.
+      const structural = ['flow', 'reopenMode', 'reopenStyle', 'label'];
+      const listener = event => {
         if (event.origin !== location.origin || event.data?.type !== 'biscuit-appearance') return;
+        const before = config.appearance || {};
         config.appearance = event.data.appearance;
-        applyAppearance(ui, logo);
-      });
+        if (structural.some(key => (before[key] || '') !== (config.appearance[key] || ''))) {
+          window.removeEventListener('message', listener);
+          const wasOpen = !panel.hidden;
+          container.remove();
+          render();
+          if (wasOpen) open();
+        } else applyAppearance(ui, logo);
+      };
+      window.addEventListener('message', listener);
     }
     if (choice) hide();
     else openPanel(false);
