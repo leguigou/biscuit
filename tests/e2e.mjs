@@ -19,7 +19,8 @@ draft.translations = { en: { banner: { title: 'Your privacy choices' } } };
 let r = await admin.request.put(base + `/api/admin/projects/${demo.id}/draft`, { headers: H, data: { config: draft, expected: demo.draftHash } });
 assert.equal(r.status(), 200);
 r = await admin.request.post(base + `/api/admin/projects/${demo.id}/publish`, { headers: H, data: { expected: (await r.json()).draftHash } });
-assert.equal(r.status(), 200);
+// 409 : cette configuration est déjà publiée (test relancé sur la même base).
+assert.ok([200, 409].includes(r.status()), 'publication : ' + r.status());
 step('publication de la démonstration');
 
 const visitor = await browser.newContext();
