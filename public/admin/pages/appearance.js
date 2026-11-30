@@ -5,7 +5,7 @@ import { action, colorField, field, flash, heading, modal, note, radioCards, ran
 
 export const title = 'Apparence';
 const keys = ['light', 'dark', 'bgLight', 'textLight', 'accentLight', 'bgDark', 'textDark', 'accentDark', 'side', 'label', 'layout', 'font', 'reopenMode', 'reopenStyle', 'logo',
-  'position', 'logoPosition', 'backdrop'];
+  'position', 'logoPosition', 'backdrop', 'flow'];
 const numbers = ['radius', 'padding', 'panelRadius', 'width', 'logoHeight'];
 function read(form) {
   const data = new FormData(form);
@@ -26,6 +26,8 @@ export function view(p) {
       ${palette('Thème clair', 'Light', ['#fbfaff', '#221e43', '#5146a8', '#5146a8'])}${palette('Thème sombre', 'Dark', ['#1e2139', '#f5f2ff', '#a2efd6', '#a2efd6'])}
       ${note('Une seule couleur pour « Tout refuser » et « Tout accepter » : la CNIL exige un effort et une visibilité équivalents. Le texte des boutons s’adapte au contraste.', '', 'shield')}
       <h3>Mise en page</h3>
+      ${radioCards('Parcours de choix', 'flow', [['single', 'Un seul écran', '« Personnaliser » déplie toutes les finalités sous le texte.'],
+        ['steps', 'Par étapes', 'Accueil, puis un écran par finalité avec Retour, J’accepte tout et Suivant.']], style.flow || 'single', 'two')}
       ${radioCards('Disposition des boutons', 'layout', [['stacked', 'Empilée', 'Refuser et accepter côte à côte, personnaliser dessous.'], ['bar', 'Barre de trois boutons', 'Refuser · Personnaliser · Accepter en pied de fenêtre.']], style.layout || 'stacked', 'two')}
       ${radioCards('Police', 'font', [['system', 'Système', 'Police de l’appareil.'], ['site', 'Celle du site', 'Reprend la police de la page.'], ['serif', 'Avec empattements', '']], style.font || 'system', 'three')}
       ${radioCards('Position de la fenêtre', 'position', [['bottom-left', 'En bas à gauche', ''], ['bottom-center', 'En bas au centre', ''], ['bottom-right', 'En bas à droite', ''],

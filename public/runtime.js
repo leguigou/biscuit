@@ -22,42 +22,60 @@
   const serviceKey = s => s.code || s.id;
   // Textes par défaut par langue. La langue suit l’attribut lang de la page, parmi celles configurées pour le projet.
   const DICT = {
-    fr: { title: 'Vos choix de confidentialité', intro: 'Vos choix sont conservés pendant six mois. Vous pouvez les modifier à tout moment.',
+    fr: { checkAll: "Tout cocher", back: "Retour", acceptAll: "J’accepte tout", next: "Suivant", finish: "Terminer", step: (n, t) => 'Étape ' + n + ' sur ' + t + '',
+      googleTitle: "Décidez comment Google utilise vos données", googleIntro: "Choisissez comment Google peut collecter et utiliser vos données sur ce site. Vous pouvez modifier ce choix à tout moment.",
+      signals: { ad_personalization: ["Personnalisation des publicités", "Autoriser Google à personnaliser les publicités que je vois."], ad_user_data: ["Données utilisateur pour la publicité", "Autoriser l’envoi à Google de mes données d’activité à des fins publicitaires."], ad_storage: ["Stockage publicitaire", "Autoriser Google à enregistrer des informations publicitaires sur mon appareil."], analytics_storage: ["Stockage d’analyse", "Autoriser Google Analytics à mesurer comment j’utilise le site."] },
+      title: 'Vos choix de confidentialité', intro: 'Vos choix sont conservés pendant six mois. Vous pouvez les modifier à tout moment.',
       necessaryTitle: 'Fonctionnement du site', necessary: 'Mémorise votre choix et permet les fonctions indispensables du site.', always: 'Toujours actif',
       reject: 'Tout refuser', accept: 'Tout accepter', customize: 'Personnaliser', save: 'Enregistrer mes choix', close: 'Fermer',
       policyLabel: 'Politique de confidentialité', dpoLabel: 'Contacter le DPO', label: 'Gérer mes cookies', details: 'Détails de ',
       website: 'Site du partenaire', partnerPolicy: 'Politique de confidentialité', allServices: 'Tous les services de la finalité ',
       message: (c, p) => c + ' utilise des traceurs pour faire fonctionner le site.' + (p ? ' Avec votre accord, ils servent aussi aux finalités suivantes : ' + p + '.' : '') +
         ' Vous pouvez accepter, refuser ou personnaliser vos choix ; refuser n’empêche pas d’utiliser le site.' },
-    en: { title: 'Your privacy choices', intro: 'Your choices are kept for six months. You can change them at any time.',
+    en: { checkAll: "Select all", back: "Back", acceptAll: "Accept all", next: "Next", finish: "Finish", step: (n, t) => 'Step ' + n + ' of ' + t + '',
+      googleTitle: "Decide how Google uses your data", googleIntro: "Choose how Google may collect and use your data on this site. You can change this choice at any time.",
+      signals: { ad_personalization: ["Ad personalisation", "Allow Google to personalise the ads I see."], ad_user_data: ["User data for advertising", "Allow my activity data to be sent to Google for advertising."], ad_storage: ["Advertising storage", "Allow Google to store advertising information on my device."], analytics_storage: ["Analytics storage", "Allow Google Analytics to measure how I use the site."] },
+      title: 'Your privacy choices', intro: 'Your choices are kept for six months. You can change them at any time.',
       necessaryTitle: 'Essential site operation', necessary: 'Remembers your choice and enables the features the site needs to work.', always: 'Always active',
       reject: 'Reject all', accept: 'Accept all', customize: 'Customise', save: 'Save my choices', close: 'Close',
       policyLabel: 'Privacy policy', dpoLabel: 'Contact the DPO', label: 'Manage cookies', details: 'Details about ',
       website: 'Partner website', partnerPolicy: 'Privacy policy', allServices: 'All services for ',
       message: (c, p) => c + ' uses trackers to make the site work.' + (p ? ' With your consent, they are also used for: ' + p + '.' : '') +
         ' You can accept, reject or customise your choices; rejecting does not prevent you from using the site.' },
-    de: { title: 'Ihre Datenschutzeinstellungen', intro: 'Ihre Auswahl wird sechs Monate lang gespeichert. Sie können sie jederzeit ändern.',
+    de: { checkAll: "Alle auswählen", back: "Zurück", acceptAll: "Alle akzeptieren", next: "Weiter", finish: "Fertig", step: (n, t) => 'Schritt ' + n + ' von ' + t + '',
+      googleTitle: "Entscheiden Sie, wie Google Ihre Daten nutzt", googleIntro: "Wählen Sie, wie Google Ihre Daten auf dieser Website erheben und nutzen darf. Sie können diese Auswahl jederzeit ändern.",
+      signals: { ad_personalization: ["Personalisierte Werbung", "Google erlauben, die mir angezeigte Werbung zu personalisieren."], ad_user_data: ["Nutzerdaten für Werbung", "Erlauben, dass meine Aktivitätsdaten zu Werbezwecken an Google gesendet werden."], ad_storage: ["Werbespeicherung", "Google erlauben, Werbeinformationen auf meinem Gerät zu speichern."], analytics_storage: ["Analysespeicherung", "Google Analytics erlauben zu messen, wie ich die Website nutze."] },
+      title: 'Ihre Datenschutzeinstellungen', intro: 'Ihre Auswahl wird sechs Monate lang gespeichert. Sie können sie jederzeit ändern.',
       necessaryTitle: 'Betrieb der Website', necessary: 'Speichert Ihre Auswahl und ermöglicht die für die Website unverzichtbaren Funktionen.', always: 'Immer aktiv',
       reject: 'Alle ablehnen', accept: 'Alle akzeptieren', customize: 'Anpassen', save: 'Auswahl speichern', close: 'Schließen',
       policyLabel: 'Datenschutzerklärung', dpoLabel: 'Datenschutzbeauftragten kontaktieren', label: 'Cookie-Einstellungen', details: 'Details zu ',
       website: 'Website des Partners', partnerPolicy: 'Datenschutzerklärung', allServices: 'Alle Dienste der Kategorie ',
       message: (c, p) => c + ' verwendet Tracker, damit die Website funktioniert.' + (p ? ' Mit Ihrer Einwilligung dienen sie außerdem folgenden Zwecken: ' + p + '.' : '') +
         ' Sie können zustimmen, ablehnen oder Ihre Auswahl anpassen; eine Ablehnung schränkt die Nutzung der Website nicht ein.' },
-    es: { title: 'Sus opciones de privacidad', intro: 'Sus opciones se conservan durante seis meses. Puede modificarlas en cualquier momento.',
+    es: { checkAll: "Marcar todo", back: "Volver", acceptAll: "Aceptar todo", next: "Siguiente", finish: "Terminar", step: (n, t) => 'Paso ' + n + ' de ' + t + '',
+      googleTitle: "Decida cómo usa Google sus datos", googleIntro: "Elija cómo puede Google recopilar y utilizar sus datos en este sitio. Puede cambiar esta elección en cualquier momento.",
+      signals: { ad_personalization: ["Personalización de anuncios", "Permitir que Google personalice los anuncios que veo."], ad_user_data: ["Datos de usuario para publicidad", "Permitir el envío a Google de mis datos de actividad con fines publicitarios."], ad_storage: ["Almacenamiento publicitario", "Permitir que Google guarde información publicitaria en mi dispositivo."], analytics_storage: ["Almacenamiento de análisis", "Permitir que Google Analytics mida cómo uso el sitio."] },
+      title: 'Sus opciones de privacidad', intro: 'Sus opciones se conservan durante seis meses. Puede modificarlas en cualquier momento.',
       necessaryTitle: 'Funcionamiento del sitio', necessary: 'Recuerda su elección y permite las funciones imprescindibles del sitio.', always: 'Siempre activo',
       reject: 'Rechazar todo', accept: 'Aceptar todo', customize: 'Personalizar', save: 'Guardar mis opciones', close: 'Cerrar',
       policyLabel: 'Política de privacidad', dpoLabel: 'Contactar con el DPD', label: 'Gestionar cookies', details: 'Detalles de ',
       website: 'Sitio web del socio', partnerPolicy: 'Política de privacidad', allServices: 'Todos los servicios de la finalidad ',
       message: (c, p) => c + ' utiliza rastreadores para que el sitio funcione.' + (p ? ' Con su consentimiento, también se utilizan para: ' + p + '.' : '') +
         ' Puede aceptar, rechazar o personalizar sus opciones; rechazar no le impide utilizar el sitio.' },
-    it: { title: 'Le tue scelte sulla privacy', intro: 'Le tue scelte vengono conservate per sei mesi. Puoi modificarle in qualsiasi momento.',
+    it: { checkAll: "Seleziona tutto", back: "Indietro", acceptAll: "Accetto tutto", next: "Avanti", finish: "Fine", step: (n, t) => 'Passo ' + n + ' di ' + t + '',
+      googleTitle: "Decidi come Google utilizza i tuoi dati", googleIntro: "Scegli come Google può raccogliere e utilizzare i tuoi dati su questo sito. Puoi modificare questa scelta in qualsiasi momento.",
+      signals: { ad_personalization: ["Personalizzazione degli annunci", "Consentire a Google di personalizzare gli annunci che vedo."], ad_user_data: ["Dati utente per la pubblicità", "Consentire l’invio a Google dei miei dati di attività a fini pubblicitari."], ad_storage: ["Archiviazione pubblicitaria", "Consentire a Google di salvare informazioni pubblicitarie sul mio dispositivo."], analytics_storage: ["Archiviazione di analisi", "Consentire a Google Analytics di misurare come uso il sito."] },
+      title: 'Le tue scelte sulla privacy', intro: 'Le tue scelte vengono conservate per sei mesi. Puoi modificarle in qualsiasi momento.',
       necessaryTitle: 'Funzionamento del sito', necessary: 'Memorizza la tua scelta e consente le funzioni indispensabili del sito.', always: 'Sempre attivo',
       reject: 'Rifiuta tutto', accept: 'Accetta tutto', customize: 'Personalizza', save: 'Salva le mie scelte', close: 'Chiudi',
       policyLabel: 'Informativa sulla privacy', dpoLabel: 'Contatta il DPO', label: 'Gestisci i cookie', details: 'Dettagli su ',
       website: 'Sito del partner', partnerPolicy: 'Informativa sulla privacy', allServices: 'Tutti i servizi della finalità ',
       message: (c, p) => c + ' utilizza tracker per far funzionare il sito.' + (p ? ' Con il tuo consenso, servono anche per: ' + p + '.' : '') +
         ' Puoi accettare, rifiutare o personalizzare le tue scelte; il rifiuto non ti impedisce di usare il sito.' },
-    nl: { title: 'Uw privacykeuzes', intro: 'Uw keuzes worden zes maanden bewaard. U kunt ze op elk moment wijzigen.',
+    nl: { checkAll: "Alles selecteren", back: "Terug", acceptAll: "Alles accepteren", next: "Volgende", finish: "Afronden", step: (n, t) => 'Stap ' + n + ' van ' + t + '',
+      googleTitle: "Bepaal hoe Google uw gegevens gebruikt", googleIntro: "Kies hoe Google uw gegevens op deze website mag verzamelen en gebruiken. U kunt deze keuze op elk moment wijzigen.",
+      signals: { ad_personalization: ["Gepersonaliseerde advertenties", "Google toestaan de advertenties die ik zie te personaliseren."], ad_user_data: ["Gebruikersgegevens voor advertenties", "Toestaan dat mijn activiteitsgegevens voor advertenties naar Google worden verzonden."], ad_storage: ["Advertentieopslag", "Google toestaan advertentie-informatie op mijn apparaat op te slaan."], analytics_storage: ["Analyseopslag", "Google Analytics toestaan te meten hoe ik de website gebruik."] },
+      title: 'Uw privacykeuzes', intro: 'Uw keuzes worden zes maanden bewaard. U kunt ze op elk moment wijzigen.',
       necessaryTitle: 'Werking van de website', necessary: 'Onthoudt uw keuze en maakt de functies mogelijk die de website nodig heeft.', always: 'Altijd actief',
       reject: 'Alles weigeren', accept: 'Alles accepteren', customize: 'Aanpassen', save: 'Mijn keuzes opslaan', close: 'Sluiten',
       policyLabel: 'Privacybeleid', dpoLabel: 'Contact met de FG', label: 'Cookies beheren', details: 'Details over ',
@@ -111,6 +129,7 @@
   }
   function flagState() {
     return Object.fromEntries(signals.map(flag => {
+      if (config.googleStep === true) return [flag, choice?.signals?.[flag] === true ? 'granted' : 'denied'];
       const target = config.google[flag];
       const granted = target?.startsWith('service:') ? serviceAllowed(target.slice(8)) : allowed(target);
       return [flag, granted ? 'granted' : 'denied'];
@@ -123,7 +142,7 @@
     layer().push(arguments);
   }
   function googleManaged() {
-    return signals.some(flag => config.google?.[flag]) || config.services.some(s => s.kind === 'google' || s.kind === 'gtm');
+    return config.googleStep === true || signals.some(flag => config.google?.[flag]) || config.services.some(s => s.kind === 'google' || s.kind === 'gtm');
   }
   function consentDefaults() {
     // Signaux Google à « denied » avant toute balise, même si la balise est chargée par le site ou par GTM.
@@ -287,18 +306,16 @@
       return {};
     }
   }
-  function serviceDetails(item, service) {
-    if (service.summary) item.append(node('small', service.summary));
-    if (!(service.note || service.website || service.policy || service.trackers?.length)) return;
-    const details = node('details');
-    details.append(node('summary', dict.details + service.name));
-    if (service.note) details.append(node('p', service.note));
+  // Informations d’un service : responsable, description, traceurs et liens.
+  function serviceInfo(service, element) {
+    element.append(node('p', service.controller));
+    if (service.note) element.append(node('p', service.note));
     if (service.trackers?.length) {
       const list = node('ul');
       for (const tracker of service.trackers) {
         list.append(node('li', [tracker.name, tracker.domain, tracker.duration].filter(Boolean).join(' · ')));
       }
-      details.append(list);
+      element.append(list);
     }
     for (const [label, url] of [[dict.website, service.website], [dict.partnerPolicy, service.policy]]) {
       if (!url) continue;
@@ -306,9 +323,16 @@
       link.href = url;
       link.target = '_blank';
       link.rel = 'noopener noreferrer';
-      details.append(link);
+      element.append(link);
     }
-    item.append(details);
+    return element;
+  }
+  function serviceDetails(item, service) {
+    if (service.summary) item.append(node('small', service.summary));
+    if (!(service.note || service.website || service.policy || service.trackers?.length)) return;
+    const details = node('details');
+    details.append(node('summary', dict.details + service.name));
+    item.append(serviceInfo(service, details));
   }
   function syncMaster(master, serviceInputs) {
     const checked = serviceInputs.filter(({ input }) => input.checked).length;
@@ -387,6 +411,7 @@
     const custom = primary ? config.banner || {} : translation.banner || {};
     const texts = new Proxy({}, { get: (_, key) => custom[key] || dict[key] || '' });
     const purposeText = (purpose, key) => (primary ? null : translation.purposes?.[purpose.id]?.[key]) || purpose[key];
+    const steps = config.appearance?.flow === 'steps';
     const container = node('div');
     container.id = 'biscuit-consent';
     const shadow = container.attachShadow({ mode: 'open' });
@@ -396,6 +421,7 @@
     const ui = node('div', '', 'bc');
     ui.lang = lang;
     ui.dataset.theme = config.theme;
+    ui.dataset.flow = steps ? 'steps' : 'single';
     ui.hidden = true;
     style.addEventListener('load', () => { ui.hidden = false; }, { once: true });
     shadow.append(style, ui);
@@ -405,6 +431,7 @@
     const header = node('div', '', 'head');
     const title = node('h2', texts.title);
     title.id = 'biscuit-title';
+    title.tabIndex = -1;
     const backdrop = node('div', '', 'backdrop');
     backdrop.hidden = true;
     const logo = node('img', '', 'logo');
@@ -419,56 +446,87 @@
     if (custom.message) body.append(...paragraphs(custom.message));
     else body.append(node('p', dict.message(config.controller, purposes)));
     body.append(...paragraphs(texts.intro));
-    const choices = node('div', '', 'choices');
-    const necessary = node('div', '', 'purpose');
-    const necessaryHead = node('div', '', 'purpose-head');
-    necessaryHead.append(node('strong', texts.necessaryTitle), node('span', dict.always, 'always'));
-    necessary.append(necessaryHead);
-    if (texts.necessarySubtitle) necessary.append(rich('p', texts.necessarySubtitle));
-    necessary.append(rich('p', texts.necessary));
-    const essential = config.services.filter(s => s.purpose === 'necessary');
-    if (essential.length) {
-      const list = node('ul');
-      for (const service of essential) {
-        const item = node('li', service.name + ' · ' + service.controller);
-        serviceDetails(item, service);
-        list.append(item);
-      }
-      necessary.append(list);
-    }
-    choices.append(necessary);
-    const inputs = new Map();
-    // Interrupteur accessible : case native avec role="switch", décochée par défaut.
-    const switchControl = (text, className) => {
+
+    // Interrupteur accessible : case native avec role="switch", toujours décochée au départ.
+    const switchControl = (text, className, detail) => {
       const label = node('label', '', className);
       const input = node('input');
       input.type = 'checkbox';
       input.setAttribute('role', 'switch');
       const track = node('span', '', 'switch');
       track.setAttribute('aria-hidden', 'true');
-      label.append(node(className === 'purpose-head' ? 'strong' : 'span', text), input, track);
+      const words = node('span', '', 'label-text');
+      words.append(node(className.includes('purpose-head') ? 'strong' : 'span', text));
+      if (detail) words.append(rich('small', detail));
+      label.append(words, input, track);
       return { label, input };
     };
+    const serviceRow = (s, toggle) => {
+      const li = node('li', '', 'service-row');
+      if (s.icon) {
+        const icon = node('img', '', 'service-icon');
+        icon.src = s.icon;
+        icon.alt = '';
+        icon.referrerPolicy = 'no-referrer';
+        icon.addEventListener('error', () => icon.remove());
+        li.append(icon);
+      }
+      const name = steps ? s.name : s.name + ' · ' + s.controller;
+      let input = null;
+      if (toggle) {
+        const control = switchControl(name, 'service', steps ? s.summary : '');
+        input = control.input;
+        li.append(control.label);
+      } else {
+        const words = node('span', '', 'label-text');
+        words.append(node('span', name));
+        if (steps && s.summary) words.append(node('small', s.summary));
+        li.append(words);
+      }
+      if (!steps) {
+        serviceDetails(li, s);
+        return { li, input };
+      }
+      const side = node('span', '', 'service-side');
+      const icon = li.querySelector('.service-icon');
+      if (icon) side.append(icon);
+      const info = serviceInfo(s, node('div', '', 'service-info'));
+      info.hidden = true;
+      info.id = 'biscuit-info-' + (++infoCount);
+      const help = button('?', () => {
+        info.hidden = !info.hidden;
+        help.setAttribute('aria-expanded', String(!info.hidden));
+      }, 'help');
+      help.setAttribute('aria-label', dict.details + s.name);
+      help.setAttribute('aria-expanded', 'false');
+      help.setAttribute('aria-controls', info.id);
+      side.append(help);
+      li.prepend(side);
+      li.append(info);
+      return { li, input };
+    };
+    let infoCount = 0;
+    const inputs = new Map();
+    const signalInputs = new Map();
+    const blocks = [];
     for (const purpose of config.purposes) {
       const item = node('div', '', 'purpose');
-      const { label, input } = switchControl(purposeText(purpose, 'name'), 'purpose-head');
+      const services = servicesByPurpose.get(purpose.id);
+      // Parcours par étapes : « Tout cocher » pilote la finalité ; sinon l’interrupteur porte le nom de la finalité.
+      const { label, input } = switchControl(steps ? texts.checkAll : purposeText(purpose, 'name'), steps ? 'purpose-head check-all' : 'purpose-head');
       const serviceInputs = [];
       inputs.set(purpose.id, { input, serviceInputs });
-      item.append(label, rich('p', purposeText(purpose, 'description')));
-      const services = servicesByPurpose.get(purpose.id);
+      item.append(label);
+      if (!steps) item.append(rich('p', purposeText(purpose, 'description')));
       if (services.length) {
-        const list = node('ul');
+        const list = node('ul', '', 'services');
         for (const s of services) {
-          const name = s.name + ' · ' + s.controller;
-          const li = node('li');
-          if (purpose.byService) {
-            const control = switchControl(name, 'service');
-            serviceInputs.push({ key: serviceKey(s), input: control.input });
-            control.input.addEventListener('change', () => syncMaster(input, serviceInputs));
-            li.append(control.label);
-          } else li.append(name);
-          serviceDetails(li, s);
-          list.append(li);
+          const row = serviceRow(s, purpose.byService);
+          if (row.input) {
+            serviceInputs.push({ key: serviceKey(s), input: row.input });
+            row.input.addEventListener('change', () => syncMaster(input, serviceInputs));
+          }
+          list.append(row.li);
         }
         item.append(list);
       }
@@ -478,22 +536,45 @@
           for (const control of serviceInputs) control.input.checked = input.checked;
         });
       }
-      choices.append(item);
+      blocks.push({ purpose, item });
     }
+    // Étape facultative des signaux Google (Consent Mode v2) : chaque signal se choisit séparément.
+    let googleBlock = null;
+    if (config.googleStep === true) {
+      googleBlock = node('div', '', 'purpose');
+      const all = switchControl(texts.checkAll, 'purpose-head check-all');
+      const list = node('ul', '', 'services');
+      for (const flag of ['ad_personalization', 'ad_user_data', 'ad_storage', 'analytics_storage']) {
+        const [name, detail] = dict.signals[flag];
+        const control = switchControl(name, 'service', detail);
+        signalInputs.set(flag, control.input);
+        const li = node('li', '', 'service-row');
+        li.append(control.label);
+        list.append(li);
+        control.input.addEventListener('change', () => syncMaster(all.input, [...signalInputs.values()].map(input => ({ input }))));
+      }
+      all.input.addEventListener('change', () => { for (const input of signalInputs.values()) input.checked = all.input.checked; });
+      googleBlock.append(all.label, list);
+      googleBlock.master = all.input;
+    }
+    const necessary = node('div', '', 'purpose');
+    const necessaryHead = node('div', '', 'purpose-head');
+    necessaryHead.append(node('strong', texts.necessaryTitle), node('span', dict.always, 'always'));
+    if (!steps) necessary.append(necessaryHead);
+    if (texts.necessarySubtitle) necessary.append(rich('p', texts.necessarySubtitle));
+    necessary.append(rich('p', texts.necessary));
+    const essential = config.services.filter(s => s.purpose === 'necessary');
+    if (essential.length) {
+      const list = node('ul', '', 'services');
+      for (const service of essential) list.append(serviceRow(service, false).li);
+      necessary.append(list);
+    }
+
     const mode = config.appearance?.reopenMode || 'always';
-    const actions = node('div', '', 'actions');
-    const save = button(texts.save, () => record(), 'equal save');
     const hide = () => {
       panel.hidden = true;
       syncReopen();
     };
-    const close = button(texts.close, () => { hide(); if (!reopen.hidden) reopen.focus(); }, 'text');
-    const options = button(texts.customize, () => {
-      choices.hidden = false;
-      options.hidden = true;
-      save.hidden = false;
-      inputs.values().next().value?.input.focus();
-    }, 'equal customize');
     const reopenLabel = (primary ? config.appearance?.label : translation.label) || dict.label;
     const reopen = button(config.appearance?.reopenStyle === 'icon' ? '' : reopenLabel, () => {
       if (!panel.hidden && !choice) hide();
@@ -505,27 +586,13 @@
       reopen.title = reopenLabel;
     }
     reopen.setAttribute('aria-controls', panel.id);
+    const close = button(texts.close, () => { hide(); if (!reopen.hidden) reopen.focus(); }, 'text');
     // Bouton permanent : toujours (après fermeture), seulement tant qu’aucun choix n’existe, ou jamais (lien du site).
     function syncReopen() {
-      const pending = !choice;
-      reopen.hidden = mode === 'never' || (mode === 'until-choice' ? !pending : !panel.hidden);
+      reopen.hidden = mode === 'never' || (mode === 'until-choice' ? Boolean(choice) : !panel.hidden);
       reopen.setAttribute('aria-expanded', String(!panel.hidden));
       ui.dataset.stacked = String(!reopen.hidden && !panel.hidden);
       backdrop.hidden = panel.hidden;
-    }
-    function openPanel(focus) {
-      panel.hidden = false;
-      close.hidden = !choice;
-      choices.hidden = !choice;
-      save.hidden = !choice;
-      options.hidden = Boolean(choice);
-      for (const [id, { input, serviceInputs }] of inputs) {
-        input.checked = choice?.choices[id] === true;
-        for (const control of serviceInputs) control.input.checked = choice?.services?.[control.key] === true;
-        if (serviceInputs.length) syncMaster(input, serviceInputs);
-      }
-      syncReopen();
-      if (focus) { title.tabIndex = -1; title.focus(); }
     }
     function record(all) {
       const selections = [...inputs];
@@ -533,6 +600,7 @@
       choice = { scope: config.scope, at: Date.now(), choices: Object.fromEntries(
         selections.map(([id, { input }]) => [id, all ?? input.checked])) };
       if (services.length) choice.services = Object.fromEntries(services);
+      if (signalInputs.size) choice.signals = Object.fromEntries([...signalInputs].map(([flag, input]) => [flag, all ?? input.checked]));
       if (!preview) {
         try { localStorage.setItem(storageKey, JSON.stringify(choice)); } catch {}
       }
@@ -540,8 +608,15 @@
       if (!reopen.hidden) reopen.focus();
       apply();
     }
-    actions.append(button(texts.reject, () => record(false), 'equal reject'), options, save,
-      button(texts.accept, () => record(true), 'equal accept'));
+    function load() {
+      for (const [id, { input, serviceInputs }] of inputs) {
+        input.checked = choice?.choices[id] === true;
+        for (const control of serviceInputs) control.input.checked = choice?.services?.[control.key] === true;
+        if (serviceInputs.length) syncMaster(input, serviceInputs);
+      }
+      for (const [flag, input] of signalInputs) input.checked = choice?.signals?.[flag] === true;
+      if (googleBlock) syncMaster(googleBlock.master, [...signalInputs.values()].map(input => ({ input })));
+    }
     const links = node('div', '', 'links');
     if (config.policy) {
       const policy = node('a', texts.policyLabel);
@@ -556,10 +631,89 @@
       links.append(contact);
     }
     links.append(close);
+    let openPanel;
+    if (!steps) {
+      // Parcours sur un écran : finalités dépliées par « Personnaliser ».
+      const choices = node('div', '', 'choices');
+      choices.append(necessary, ...blocks.map(b => b.item));
+      if (googleBlock) {
+        const heading = node('div', '', 'purpose google');
+        heading.append(node('strong', texts.googleTitle), rich('p', texts.googleIntro), googleBlock);
+        choices.append(heading);
+      }
+      const actions = node('div', '', 'actions');
+      const save = button(texts.save, () => record(), 'equal save');
+      const options = button(texts.customize, () => {
+        choices.hidden = false;
+        options.hidden = true;
+        save.hidden = false;
+        inputs.values().next().value?.input.focus();
+      }, 'equal customize');
+      actions.append(button(texts.reject, () => record(false), 'equal reject'), options, save, button(texts.accept, () => record(true), 'equal accept'));
+      panel.append(header, body, choices, links, actions);
+      openPanel = focus => {
+        panel.hidden = false;
+        close.hidden = !choice;
+        choices.hidden = !choice;
+        save.hidden = !choice;
+        options.hidden = Boolean(choice);
+        load();
+        syncReopen();
+        if (focus) title.focus();
+      };
+    } else {
+      // Parcours par étapes : accueil, puis un écran par sujet, avec Retour / J’accepte tout / Suivant.
+      const home = node('div', '', 'home');
+      const homeActions = node('div', '', 'actions');
+      const pages = [];
+      const addStep = (heading, description, content) => {
+        const section = node('section', '', 'step');
+        const h = node('h2', heading, 'step-title');
+        h.tabIndex = -1;
+        section.append(h, ...description, content);
+        section.hidden = true;
+        pages.push({ section, h });
+      };
+      if (googleBlock) addStep(texts.googleTitle, paragraphs(texts.googleIntro), googleBlock);
+      for (const { purpose, item } of blocks) addStep(purposeText(purpose, 'name'), paragraphs(purposeText(purpose, 'description')), item);
+      if (essential.length) addStep(texts.necessaryTitle, [], necessary);
+      const stepView = node('div', '', 'steps');
+      const progress = node('p', '', 'progress');
+      progress.setAttribute('aria-live', 'polite');
+      const stepActions = node('div', '', 'actions step-actions');
+      let current = -1;
+      const show = (index, focus = true) => {
+        current = index;
+        home.hidden = index >= 0;
+        stepView.hidden = index < 0;
+        pages.forEach((page, i) => { page.section.hidden = i !== index; });
+        panel.scrollTop = 0;
+        if (index < 0) { if (focus) title.focus(); return; }
+        progress.textContent = dict.step(index + 1, pages.length);
+        next.textContent = index === pages.length - 1 ? texts.finish : texts.next;
+        pages[index].h.focus();
+      };
+      const back = button(texts.back, () => show(current - 1), 'equal back');
+      const acceptAll = button(texts.acceptAll, () => record(true), 'equal accept-all');
+      const next = button(texts.next, () => current < pages.length - 1 ? show(current + 1) : record(), 'equal next');
+      stepActions.append(back, acceptAll, next);
+      stepView.append(progress, ...pages.map(page => page.section), stepActions);
+      const customize = button(texts.customize, () => show(0), 'equal customize');
+      customize.hidden = !pages.length;
+      homeActions.append(button(texts.reject, () => record(false), 'equal reject'), customize, button(texts.accept, () => record(true), 'equal accept'));
+      home.append(header, body, links, homeActions);
+      panel.append(home, stepView);
+      openPanel = focus => {
+        panel.hidden = false;
+        close.hidden = !choice;
+        load();
+        show(-1, focus);
+        syncReopen();
+      };
+    }
     panel.addEventListener('keydown', event => {
       if (event.key === 'Escape' && choice) close.click();
     });
-    panel.append(header, body, choices, links, actions);
     window.addEventListener('biscuit:close', hide);
     ui.append(backdrop, panel, reopen);
     document.body.append(container);

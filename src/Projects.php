@@ -14,9 +14,10 @@ final class Projects
     public const LANGUAGES = ['fr' => 'Français', 'en' => 'English', 'de' => 'Deutsch', 'es' => 'Español', 'it' => 'Italiano', 'nl' => 'Nederlands'];
     /** Textes de bannière modifiables et longueur maximale. Les trois premiers sont toujours stockés. */
     private const BANNER = ['title' => 160, 'intro' => 800, 'necessary' => 800, 'necessaryTitle' => 160, 'necessarySubtitle' => 200, 'message' => 1200,
-        'reject' => 40, 'accept' => 40, 'customize' => 40, 'save' => 60, 'close' => 40, 'policyLabel' => 80, 'dpoLabel' => 80];
+        'reject' => 40, 'accept' => 40, 'customize' => 40, 'save' => 60, 'close' => 40, 'policyLabel' => 80, 'dpoLabel' => 80,
+        'checkAll' => 40, 'back' => 40, 'acceptAll' => 40, 'next' => 40, 'finish' => 40, 'googleTitle' => 160, 'googleIntro' => 800];
     /** Parties d’une configuration qu’on peut copier d’un projet à un autre. */
-    public const COPY_PARTS = ['catalog' => ['purposes', 'services', 'google'], 'texts' => ['banner', 'theme', 'languages', 'translations'],
+    public const COPY_PARTS = ['catalog' => ['purposes', 'services', 'google', 'googleStep'], 'texts' => ['banner', 'theme', 'languages', 'translations'],
         'appearance' => ['appearance'], 'settings' => ['controller', 'policy', 'dpo']];
 
     public static function id(int $length = 12): string
@@ -101,7 +102,7 @@ final class Projects
      */
     public static function scope(array $draft): string
     {
-        $scope = array_intersect_key($draft, array_flip(['controller', 'policy', 'banner', 'purposes', 'google', 'languages', 'translations']));
+        $scope = array_intersect_key($draft, array_flip(['controller', 'policy', 'banner', 'purposes', 'google', 'googleStep', 'languages', 'translations']));
         $scope['services'] = array_map(static fn(array $s): array => array_intersect_key($s, array_flip([
             'id', 'name', 'controller', 'purpose', 'kind', 'url', 'target', 'note', 'cleanup', 'code', 'summary', 'website', 'policy', 'trackers',
         ])), self::visible($draft['services']));
@@ -127,6 +128,8 @@ final class Projects
             'accept' => 'Bouton « accepter »', 'customize' => 'Bouton « personnaliser »', 'save' => 'Bouton « enregistrer »', 'close' => 'Bouton « fermer »',
             'policyLabel' => 'Lien politique', 'dpoLabel' => 'Lien DPO', 'necessaryTitle' => 'Titre de la section nécessaire',
             'necessarySubtitle' => 'Sous-titre de la section nécessaire', 'necessary' => 'Description de la section nécessaire'];
+        $texts += ['checkAll' => 'Bouton « tout cocher »', 'back' => 'Bouton « retour »', 'acceptAll' => 'Bouton « j’accepte tout »', 'next' => 'Bouton « suivant »',
+            'finish' => 'Bouton « terminer »', 'googleTitle' => 'Titre de l’étape Google', 'googleIntro' => 'Texte de l’étape Google'];
         foreach ($texts as $key => $label) {
             if (($old['banner'][$key] ?? '') !== ($draft['banner'][$key] ?? '')) {
                 $add('Textes', $label, 'modifié');
@@ -136,7 +139,7 @@ final class Projects
         foreach ([['Finalités', 'purposes', ['name' => 'nom', 'description' => 'description', 'byService' => 'choix par partenaire']],
             ['Services', 'services', ['name' => 'nom', 'controller' => 'responsable', 'purpose' => 'finalité', 'kind' => 'type', 'url' => 'URL ou identifiant',
                 'target' => 'conteneur', 'enabled' => 'activation', 'status' => 'inventaire', 'code' => 'identifiant technique', 'summary' => 'description courte',
-                'note' => 'description', 'website' => 'site du partenaire', 'policy' => 'politique du partenaire', 'trackers' => 'traceurs', 'cleanup' => 'nettoyage']]]
+                'note' => 'description', 'website' => 'site du partenaire', 'policy' => 'politique du partenaire', 'trackers' => 'traceurs', 'cleanup' => 'nettoyage', 'icon' => 'icône']]]
             as [$section, $key, $fields]) {
             $before = $byId($old[$key] ?? []);
             $after = $byId($draft[$key] ?? []);
@@ -153,6 +156,9 @@ final class Projects
             foreach (array_diff_key($before, $after) as $item) {
                 $add($section, $item['name'], 'supprimé');
             }
+        }
+        if (($old['googleStep'] ?? false) !== ($draft['googleStep'] ?? false)) {
+            $add('Consent Mode v2', 'Étape des signaux Google dans la bannière', !empty($draft['googleStep']) ? 'ajouté' : 'supprimé');
         }
         foreach (self::FLAGS as $flag) {
             if (($old['google'][$flag] ?? '') !== ($draft['google'][$flag] ?? '')) {
@@ -256,7 +262,7 @@ final class Projects
         // Options de présentation : la première valeur de chaque liste est la valeur par défaut, non stockée.
         foreach (['layout' => ['stacked', 'bar'], 'font' => ['system', 'site', 'serif'], 'reopenMode' => ['always', 'until-choice', 'never'],
             'reopenStyle' => ['label', 'icon'], 'position' => ['bottom-right', 'bottom-left', 'bottom-center', 'center', 'top-center'],
-            'logoPosition' => ['right', 'left', 'top', 'top-center', 'bottom']] as $key => $allowed) {
+            'logoPosition' => ['right', 'left', 'top', 'top-center', 'bottom'], 'flow' => ['single', 'steps']] as $key => $allowed) {
             $value = $input[$key] ?? '';
             if ($value !== '' && $value !== $allowed[0]) {
                 if (!in_array($value, $allowed, true)) {
@@ -329,6 +335,10 @@ final class Projects
             $google[$flag] = $target;
         }
         $result = compact('site', 'controller', 'policy', 'origins', 'theme', 'banner', 'google');
+        // Étape dédiée aux signaux Google dans la bannière : le visiteur choisit chaque signal.
+        if (($input['googleStep'] ?? false) === true) {
+            $result['googleStep'] = true;
+        }
         $result['purposes'] = array_values($purposes);
         $result['services'] = array_values($services);
         $dpo = self::str($input['dpo'] ?? '', 254);
@@ -442,7 +452,7 @@ final class Projects
             }
             $result['code'] = $code;
         }
-        foreach (['summary', 'website', 'policy'] as $field) {
+        foreach (['summary', 'website', 'policy', 'icon'] as $field) {
             $value = $field === 'summary' ? self::str($row[$field] ?? '', 200) : self::link($row[$field] ?? '');
             if ($value !== '') {
                 $result[$field] = $value;
