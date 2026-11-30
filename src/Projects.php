@@ -175,13 +175,6 @@ final class Projects
         if (($logo = self::link($input['logo'] ?? '')) !== '') {
             $result['logo'] = $logo;
         }
-        $legacy = self::str($input['legacyOpen'] ?? '', 60);
-        if ($legacy !== '') {
-            if (!preg_match('/^[A-Za-z_$][A-Za-z0-9_$]*$/D', $legacy)) {
-                throw new HttpError(400, 'Nom de fonction de réouverture invalide.');
-            }
-            $result['legacyOpen'] = $legacy;
-        }
         foreach (['radius' => [0, 28], 'padding' => [10, 24], 'panelRadius' => [0, 28], 'width' => [320, 640]] as $key => [$min, $max]) {
             if (array_key_exists($key, $input)) {
                 if (!is_int($input[$key]) || $input[$key] < $min || $input[$key] > $max) {

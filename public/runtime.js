@@ -497,9 +497,14 @@
         open();
       }
     });
-    // Compatibilité avec un lien existant, par exemple href="javascript:openAxeptioCookies()".
-    const legacy = config.appearance?.legacyOpen;
-    if (legacy && !preview && !(legacy in window)) window[legacy] = () => open();
+    // Lien <a href="#biscuit-preferences"> : fonctionne aussi s’il a été cliqué avant la fin du chargement,
+    // ou depuis une autre page (ex. /mentions-legales#biscuit-preferences).
+    const fromHash = () => {
+      if (location.hash !== '#biscuit-preferences') return;
+      try { history.replaceState(history.state, '', location.pathname + location.search); } catch {}
+      open();
+    };
+    window.addEventListener('hashchange', fromHash);
     if (preview) {
       // Aperçu du back-office : application en direct des réglages d’apparence non enregistrés.
       window.addEventListener('message', event => {
@@ -510,5 +515,6 @@
     }
     if (choice) hide();
     else openPanel(false);
+    if (!preview) fromHash();
   }
 })();

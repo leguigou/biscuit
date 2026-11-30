@@ -46,12 +46,10 @@ code{font:.86rem/1.5 ui-monospace,Consolas,'Courier New',monospace}
   background:linear-gradient(170deg,var(--side) 0%,var(--side-deep) 60%,#251f52 100%);border-right:1px solid var(--side-edge)}
 .sidebar :focus-visible{outline-color:var(--signal)}
 .brand{display:flex;align-items:center;gap:.7rem;padding:.25rem .4rem .35rem}
-.brand strong{display:block;font-size:1.3rem;line-height:1.1;letter-spacing:-.045em;font-weight:800}
-.brand strong span{font-weight:400;opacity:.85}
+.brand strong{display:block;font-size:1.3rem;line-height:1.1;letter-spacing:-.03em;font-weight:750}
 .brand small{display:block;font-size:.76rem;color:var(--side-muted)}
-.mark{display:block;position:relative;background:linear-gradient(135deg,#c6fdeb,#76ddc8);border-radius:42% 53% 40% 48%;width:2.35rem;height:2.35rem;flex:none;transform:rotate(-14deg);box-shadow:0 6px 20px #8be9cd40,inset 0 -3px 0 #4fbfa52e}
-.mark i{position:absolute;width:.3rem;height:.3rem;border-radius:50%;background:#202342}
-.mark i:nth-child(1){top:.55rem;left:.9rem}.mark i:nth-child(2){top:1.18rem;right:.5rem}.mark i:nth-child(3){bottom:.58rem;left:.58rem}
+.mark{display:block;width:2.5rem;height:2.5rem;flex:none;filter:drop-shadow(0 4px 12px #8be9cd38);transition:transform .3s cubic-bezier(.3,1.4,.5,1)}
+.brand:hover .mark{transform:rotate(-12deg) scale(1.05)}
 
 .project-switch{position:relative;border:1px solid var(--side-edge);border-radius:var(--radius);background:#ffffff0a;transition:background .2s,border-color .2s}
 .project-switch[open]{background:#ffffff10;border-color:#ffffff2e}

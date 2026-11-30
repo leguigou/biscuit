@@ -110,6 +110,13 @@ try {
             '/preview' => ['preview.html', $html], '/preview.html' => ['preview.html', $html], '/preview.js' => ['preview.js', $js],
             '/biscuit-preview.js' => ['runtime.js', $js], '/biscuit.css' => ['biscuit.css', $css],
         ];
+        // Icônes de l’onglet et de l’écran d’accueil, servies avec un cache d’une semaine.
+        $icons = ['/favicon.svg' => ['favicon.svg', 'image/svg+xml'], '/favicon.ico' => ['favicon.ico', 'image/x-icon'],
+            '/apple-touch-icon.png' => ['apple-touch-icon.png', 'image/png']];
+        if (isset($icons[$path])) {
+            [$file, $type] = $icons[$path];
+            reply(asset($file), 200, $type, ['Cache-Control' => 'public, max-age=604800']);
+        }
         if (isset($fixed[$path])) {
             [$file, $type] = $fixed[$path];
             $preview = $file === 'preview.html';
