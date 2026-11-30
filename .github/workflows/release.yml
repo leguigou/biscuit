@@ -1,0 +1,28 @@
+# Publication automatique : quand VERSION change sur main et que les contrôles passent, crée le tag vX.Y.Z et la GitHub Release.
+# Les instances Biscuit proposent ensuite cette version dans l’écran Système.
+name: Publication
+on:
+  push:
+    branches: [main]
+    paths: [VERSION]
+permissions:
+  contents: write
+concurrency:
+  group: release
+  cancel-in-progress: false
+jobs:
+  checks:
+    uses: ./.github/workflows/ci.yml
+  release:
+    needs: checks
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Créer le tag et la Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="$(tr -d '[:space:]' < VERSION)"
+          if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then echo "VERSION invalide : $version"; exit 1; fi
+          if gh release view "v$version" > /dev/null 2>&1; then echo "La version v$version est déjà publiée."; exit 0; fi
+          gh release create "v$version" --target "$GITHUB_SHA" --title "Biscuit $version" --generate-notes

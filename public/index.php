@@ -55,14 +55,14 @@ function attachment(string $filename): array
     return ['Content-Disposition' => 'attachment; filename="' . $filename . '"'];
 }
 
-function audit(Store $store, array &$project, array $input): void
+function audit(Store $store, array $project, array $revisions, array $input): void
 {
     $revision = (int) ($input['revision'] ?? 0) ?: null;
-    if ($revision && !in_array($revision, array_column($project['revisions'], 'number'), true)) {
+    if ($revision && !in_array($revision, array_column($revisions, 'number'), true)) {
         throw new HttpError(400, 'Version inconnue.');
     }
     $id = Projects::id();
-    $attachment = null;
+    $hash = null;
     if (!empty($input['png'])) {
         $data = Projects::str($input['png'], 2_500_000, true);
         $image = base64_decode($data, true);
@@ -70,18 +70,12 @@ function audit(Store $store, array &$project, array $input): void
             substr($image, 12, 4) !== 'IHDR') {
             throw new HttpError(400, 'Fournissez une capture PNG de moins de 1,8 Mo.');
         }
-        $query = $store->pdo->prepare('INSERT INTO biscuit_audit_images (id, project_id, image) VALUES (?, ?, ?)');
-        $query->bindValue(1, $id);
-        $query->bindValue(2, $project['id']);
-        $query->bindValue(3, $image, \PDO::PARAM_LOB);
-        $query->execute();
-        $attachment = ['sha256' => hash('sha256', $image)];
+        $store->insertImage($id, $project['id'], $image);
+        $hash = hash('sha256', $image);
     }
-    array_unshift($project['audits'], [
-        'id' => $id, 'date' => timestamp(), 'revision' => $revision,
+    $store->insertAudit($project['id'], ['id' => $id, 'date' => timestamp(), 'revision' => $revision,
         'type' => Projects::str($input['type'] ?? '', 70, true), 'title' => Projects::str($input['title'] ?? '', 200, true),
-        'notes' => Projects::str($input['notes'] ?? '', 22000, true), 'attachment' => $attachment, 'imageHash' => $attachment['sha256'] ?? null,
-    ]);
+        'notes' => Projects::str($input['notes'] ?? '', 22000, true), 'imageHash' => $hash]);
 }
 
 try {
@@ -101,16 +95,18 @@ try {
     $public = ['Access-Control-Allow-Origin' => '*', 'Cross-Origin-Resource-Policy' => 'cross-origin'];
     // Ressources chargées à chaque page des sites clients : cache court pour limiter la charge, une publication se propage en quelques minutes.
     $cached = $public + ['Cache-Control' => 'public, max-age=300'];
-    $csp = "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors ";
+    $csp = "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: https:; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors ";
     $demoEnabled = $config->enabled('DEMO_ENABLED');
     if ($method === 'GET') {
         $fixed = [
-            '/' => ['index.html', $html], '/index.html' => ['index.html', $html], '/admin.js' => ['admin.js', $js],
-            '/reports.js' => ['reports.js', $js], '/admin.css' => ['admin.css', $css],
+            '/' => ['index.html', $html], '/index.html' => ['index.html', $html], '/admin.js' => ['admin.js', $js], '/admin.css' => ['admin.css', $css],
             '/preview' => ['preview.html', $html], '/preview.html' => ['preview.html', $html], '/preview.js' => ['preview.js', $js],
             '/biscuit-preview.js' => ['runtime.js', $js], '/biscuit.css' => ['biscuit.css', $css],
         ];
-        // Icônes de l’onglet et de l’écran d’accueil, servies avec un cache d’une semaine.
+        // Modules de l’extranet (public/admin/…), servis avec la même politique de sécurité que la page.
+        if (preg_match('~^/admin/(?:pages/)?[a-z0-9-]+\.js$~D', $path) && is_file(ROOT . '/public' . $path)) {
+            $fixed[$path] = [substr($path, 1), $js];
+        }
         $icons = ['/favicon.svg' => ['favicon.svg', 'image/svg+xml'], '/favicon.ico' => ['favicon.ico', 'image/x-icon'],
             '/apple-touch-icon.png' => ['apple-touch-icon.png', 'image/png']];
         if (isset($icons[$path])) {
@@ -132,44 +128,47 @@ try {
         if ($path === '/biscuit.js') {
             reply(asset('loader.js'), 200, $js, $cached);
         }
+        if ($path === '/health') {
+            // Surveillance : 200 si l’application et la base répondent, 503 sinon. Aucune donnée sensible.
+            $checks = ['database' => false];
+            try {
+                (new Store($config))->check();
+                $checks['database'] = true;
+            } catch (Throwable) {
+            }
+            $ok = !in_array(false, $checks, true);
+            reply(['ok' => $ok, 'version' => Updates::version(), 'checks' => $checks], $ok ? 200 : 503);
+        }
     }
     $store = new Store($config);
-    if ($method === 'GET' && $path === '/health') {
-        $store->read();
-        reply(['ok' => true, 'version' => Updates::version()]);
-    }
     if ($method === 'GET' && $path === '/api/demo' && $demoEnabled) {
-        $state = $store->read();
-        foreach ($state['projects'] as $project) {
-            if ($project['id'] === $state['demoId']) {
-                reply(['token' => $project['token']]);
-            }
+        $demo = ($id = $store->meta('demo_id')) ? $store->project($id) : null;
+        if (!$demo) {
+            throw new HttpError(404, 'Démonstration indisponible.');
         }
-        throw new HttpError(404, 'Démonstration indisponible.');
+        reply(['token' => $demo['token']]);
     }
     if ($method === 'GET' && preg_match('~^/embed/(bc_[a-f0-9]{36})/(config|style\.css|runtime\.js)$~D', $path, $match)) {
-        foreach ($store->read()['projects'] as $project) {
-            if ($project['token'] !== $match[1] || !$project['revisions']) {
-                continue;
-            }
-            $revision = end($project['revisions']);
-            if ($match[2] === 'style.css') {
-                reply($revision['sources']['biscuit.css'], 200, $css, $cached);
-            }
-            if ($match[2] === 'runtime.js') {
-                reply($revision['sources']['biscuit.js'], 200, $js, $cached);
-            }
-            $siteOrigin = $origin ?: (($_SERVER['HTTP_SEC_FETCH_SITE'] ?? '') === 'same-origin' ? $base : '');
-            if (!in_array($siteOrigin, $revision['config']['origins'], true)) {
-                throw new HttpError(403, 'Domaine non autorisé.');
-            }
-            $view = $revision['config'];
-            unset($view['origins']);
-            $view['services'] = Projects::visible($view['services']);
-            reply($view + ['scope' => $revision['scope'], 'version' => $revision['number']], 200, 'application/json; charset=utf-8',
-                ['Access-Control-Allow-Origin' => $siteOrigin, 'Vary' => 'Origin', 'Cache-Control' => 'private, max-age=60']);
+        $project = $store->projectByToken($match[1]);
+        $revision = $project ? $store->revision($project['id']) : null;
+        if (!$revision) {
+            throw new HttpError(404, 'Configuration indisponible.');
         }
-        throw new HttpError(404, 'Configuration indisponible.');
+        if ($match[2] === 'style.css') {
+            reply($revision['sources']['biscuit.css'], 200, $css, $cached);
+        }
+        if ($match[2] === 'runtime.js') {
+            reply($revision['sources']['biscuit.js'], 200, $js, $cached);
+        }
+        $siteOrigin = $origin ?: (($_SERVER['HTTP_SEC_FETCH_SITE'] ?? '') === 'same-origin' ? $base : '');
+        if (!in_array($siteOrigin, $revision['config']['origins'], true)) {
+            throw new HttpError(403, 'Domaine non autorisé.');
+        }
+        $view = $revision['config'];
+        unset($view['origins']);
+        $view['services'] = Projects::visible($view['services']);
+        reply($view + ['scope' => $revision['scope'], 'version' => $revision['number']], 200, 'application/json; charset=utf-8',
+            ['Access-Control-Allow-Origin' => $siteOrigin, 'Vary' => 'Origin', 'Cache-Control' => 'private, max-age=60']);
     }
     if ($path !== '/api/login' && !str_starts_with($path, '/api/admin/')) {
         throw new HttpError(404, 'Page introuvable.');
@@ -207,9 +206,9 @@ try {
     }
     session_write_close();
     if ($method === 'GET' && $path === '/api/admin/state') {
-        $state = $store->read();
-        reply(['base' => $base, 'demoEnabled' => $demoEnabled && !empty($state['demoId']),
-            'projects' => array_map([Projects::class, 'admin'], $state['projects'])]);
+        $store->check();
+        reply(['base' => $base, 'demoEnabled' => $demoEnabled && $store->meta('demo_id') !== null, 'languages' => Projects::LANGUAGES,
+            'projects' => array_map(static fn(array $p): array => $store->adminProject($p['id']), $store->projects())]);
     }
     if ($method === 'GET' && $path === '/api/admin/updates') {
         reply((new Updates($config, $store))->status(isset($_GET['check'])));
@@ -222,18 +221,19 @@ try {
         $input = requestBody();
         $project = Projects::create(Projects::str($input['name'] ?? '', 200, true),
             ($input['environment'] ?? '') === 'Production' ? 'Production' : 'Test', [Projects::origin($input['origin'] ?? '')]);
-        reply($store->modify(static function (array &$state) use ($project): array {
-            $state['projects'][] = $project;
-            return Projects::admin($project);
+        reply($store->transaction(static function () use ($store, $project): array {
+            $store->lock();
+            $store->insertProject($project);
+            return $store->adminProject($project['id']);
         }), 201);
     }
-    if (!preg_match('~^/api/admin/projects/([a-f0-9]{24})/(draft|publish|audits|history|analytics)(?:/([\w-]+))?$~D', $path, $match)) {
+    if (!preg_match('~^/api/admin/projects/([a-f0-9]{24})/(draft|publish|changes|copy|scan|audits|history|analytics)(?:/([\w-]+))?$~D', $path, $match)) {
         throw new HttpError(404, 'Opération inconnue.');
     }
     [, $id, $action] = $match;
     $sub = $match[3] ?? '';
     if ($method === 'GET') {
-        $project = array_column($store->read()['projects'], null, 'id')[$id] ?? null;
+        $project = $store->project($id);
         if (!$project) {
             throw new HttpError(404, 'Projet introuvable.');
         }
@@ -242,8 +242,15 @@ try {
             $draft['services'] = Projects::visible($draft['services']);
             reply($draft + ['scope' => 'preview']);
         }
+        if ($action === 'changes' && $sub === '') {
+            $last = $store->revision($id);
+            reply(['first' => $last === null, 'number' => $last['number'] ?? 0,
+                'identical' => $last !== null && $last['configHash'] === Projects::hash($project['draft']) && $last['sources'] == Projects::sources(),
+                'scopeChanged' => $last === null || Projects::scope($project['draft']) !== $last['scope'],
+                'changes' => Projects::changes($last['config'] ?? null, $project['draft'])]);
+        }
         if ($action === 'history' && ctype_digit($sub)) {
-            $revision = array_column($project['revisions'], null, 'number')[(int) $sub] ?? null;
+            $revision = $store->revision($id, (int) $sub);
             if (!$revision) {
                 throw new HttpError(404, 'Version introuvable.');
             }
@@ -252,69 +259,78 @@ try {
         if ($action === 'analytics' && $sub === '') {
             $fields = ['date', 'appareil', ...Projects::COUNTS];
             $rows = [implode(';', $fields)];
-            foreach ($project['analytics'] ?? [] as $row) {
+            foreach ($project['analytics'] as $row) {
                 $rows[] = implode(';', array_map(static fn(string $field): string => (string) $row[$field], $fields));
             }
             reply(implode("\r\n", $rows), 200, 'text/csv; charset=utf-8', attachment('biscuit-statistiques.csv'));
         }
         if ($action === 'audits') {
             if ($sub === '') {
-                reply(['project' => $project['name'], 'exportedAt' => timestamp(), 'audits' => Projects::admin($project)['audits']],
+                reply(['project' => $project['name'], 'exportedAt' => timestamp(), 'audits' => $store->audits($id)],
                     headers: attachment('biscuit-audits.json'));
             }
-            $record = array_column($project['audits'], null, 'id')[$sub] ?? null;
-            if (empty($record['attachment'])) {
-                throw new HttpError(404, 'Capture introuvable.');
-            }
-            if (isset($record['attachment']['data'])) {
-                $image = base64_decode($record['attachment']['data'], true);
-            } else {
-                $query = $store->pdo->prepare('SELECT image FROM biscuit_audit_images WHERE id=? AND project_id=?');
-                $query->execute([$sub, $id]);
-                $image = $query->fetchColumn();
-                if (is_resource($image)) {
-                    $image = stream_get_contents($image);
-                }
-            }
-            if (!is_string($image)) {
+            $image = preg_match('/^[a-f0-9]{24}$/D', $sub) ? $store->image($sub, $id) : null;
+            if ($image === null) {
                 throw new HttpError(404, 'Capture introuvable.');
             }
             reply($image, 200, 'image/png', attachment('biscuit-' . $sub . '.png'));
         }
         throw new HttpError(404, 'Opération inconnue.');
     }
+    if ($sub !== '') {
+        throw new HttpError(404, 'Opération inconnue.');
+    }
     $input = requestBody();
-    $result = $store->modify(static function (array &$state) use ($store, $method, $id, $action, $sub, $input): array {
-        $keys = array_column($state['projects'], 'id');
-        $index = array_search($id, $keys, true);
-        if ($index === false || $sub !== '') {
-            throw new HttpError(404, 'Projet ou opération introuvable.');
-        }
-        $project =& $state['projects'][$index];
+    if ($method === 'POST' && $action === 'scan') {
+        // Exploration hors transaction : elle peut durer plusieurs secondes.
+        $project = $store->project($id) ?? throw new HttpError(404, 'Projet introuvable.');
+        reply((new Inventory($config))->scan($project['draft']['origins']));
+    }
+    $result = $store->transaction(static function () use ($store, $method, $id, $action, $input): array {
+        $store->lock();
+        $project = $store->project($id) ?? throw new HttpError(404, 'Projet introuvable.');
         if (($method === 'PUT' && $action === 'draft') || ($method === 'POST' && $action === 'publish')) {
             if (($input['expected'] ?? '') !== Projects::hash($project['draft'])) {
                 throw new HttpError(409, 'Le brouillon a changé. Rechargez le projet.');
             }
             if ($action === 'draft') {
-                $project['draft'] = Projects::validate($input['config'] ?? []);
-                $project['name'] = $project['draft']['site'];
+                $store->updateDraft($id, Projects::validate($input['config'] ?? []));
             } else {
                 $draft = Projects::validate($project['draft']);
-                $revision = Projects::publish($draft, count($project['revisions']) + 1);
-                $last = end($project['revisions']);
+                $last = $store->revision($id);
+                $revision = Projects::publish($draft, ($last['number'] ?? 0) + 1);
                 if ($last && $last['configHash'] === $revision['configHash'] && $last['hashes'] === $revision['hashes']) {
                     throw new HttpError(409, 'Cette configuration et ses fichiers sont déjà publiés.');
                 }
-                $project['revisions'][] = $revision;
+                $store->insertRevision($id, $revision);
             }
+        } elseif ($method === 'POST' && $action === 'copy') {
+            $parts = Projects::list($input['parts'] ?? null, count(Projects::COPY_PARTS));
+            if (!$parts || array_diff($parts, array_keys(Projects::COPY_PARTS))) {
+                throw new HttpError(400, 'Choisissez les éléments à copier.');
+            }
+            if (($input['target'] ?? '') === 'new') {
+                $target = Projects::create(Projects::str($input['name'] ?? '', 200, true),
+                    ($input['environment'] ?? '') === 'Production' ? 'Production' : 'Test', [Projects::origin($input['origin'] ?? '')]);
+                $target['draft'] = Projects::validate(Projects::copy($project['draft'], $target['draft'], $parts));
+                $store->insertProject($target);
+                return $store->adminProject($target['id']);
+            }
+            $targetId = is_string($input['target'] ?? null) ? $input['target'] : '';
+            $target = $targetId !== $id ? $store->project($targetId) : null;
+            if (!$target) {
+                throw new HttpError(400, 'Choisissez un projet de destination différent du projet source.');
+            }
+            $store->updateDraft($targetId, Projects::validate(Projects::copy($project['draft'], $target['draft'], $parts)));
+            return $store->adminProject($targetId);
         } elseif ($method === 'POST' && $action === 'analytics') {
-            $project['analytics'] = Projects::analytics($input['rows'] ?? null, $project['analytics'] ?? []);
+            $store->updateAnalytics($id, Projects::analytics($input['rows'] ?? null, $project['analytics']));
         } elseif ($method === 'POST' && $action === 'audits') {
-            audit($store, $project, $input);
+            audit($store, $project, $store->revisions($id), $input);
         } else {
             throw new HttpError(404, 'Opération inconnue.');
         }
-        return Projects::admin($project);
+        return $store->adminProject($id);
     });
     reply($result);
 } catch (HttpError $error) {

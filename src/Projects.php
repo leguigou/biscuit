@@ -11,6 +11,13 @@ final class Projects
     private const KINDS = ['script', 'iframe', 'pixel', 'google', 'gtm', 'integration'];
     private const STATUSES = ['observé', 'déclaré', 'à vérifier', 'configuré'];
     private const DEVICES = ['global', 'ordinateur', 'mobile', 'tablette', 'autre'];
+    public const LANGUAGES = ['fr' => 'Français', 'en' => 'English', 'de' => 'Deutsch', 'es' => 'Español', 'it' => 'Italiano', 'nl' => 'Nederlands'];
+    /** Textes de bannière modifiables et longueur maximale. Les trois premiers sont toujours stockés. */
+    private const BANNER = ['title' => 160, 'intro' => 800, 'necessary' => 800, 'necessaryTitle' => 160, 'necessarySubtitle' => 200, 'message' => 1200,
+        'reject' => 40, 'accept' => 40, 'customize' => 40, 'save' => 60, 'close' => 40, 'policyLabel' => 80, 'dpoLabel' => 80];
+    /** Parties d’une configuration qu’on peut copier d’un projet à un autre. */
+    public const COPY_PARTS = ['catalog' => ['purposes', 'services', 'google'], 'texts' => ['banner', 'theme', 'languages', 'translations'],
+        'appearance' => ['appearance'], 'settings' => ['controller', 'policy', 'dpo']];
 
     public static function id(int $length = 12): string
     {
@@ -64,6 +71,12 @@ final class Projects
         return array_values(array_filter($services, static fn(array $s): bool => $s['enabled'] || $s['purpose'] === 'necessary'));
     }
 
+    /** Fichiers de la bannière figés à chaque publication. */
+    public static function sources(): array
+    {
+        return ['biscuit.js' => asset('runtime.js'), 'biscuit.css' => asset('biscuit.css')];
+    }
+
     public static function publish(array $draft, int $number): array
     {
         foreach ($draft['services'] as $service) {
@@ -77,24 +90,103 @@ final class Projects
                 throw new HttpError(400, 'Associez au moins un signal Google à la balise « ' . $service['name'] . ' » ou à sa finalité si le choix se fait par finalité.');
             }
         }
-        $scope = array_intersect_key($draft, array_flip(['controller', 'policy', 'banner', 'purposes', 'google']));
-        $scope['services'] = array_map(static fn(array $s): array => array_intersect_key($s, array_flip([
-            'id', 'name', 'controller', 'purpose', 'kind', 'url', 'target', 'note', 'cleanup', 'code', 'summary', 'website', 'policy', 'trackers',
-        ])), self::visible($draft['services']));
-        $sources = ['biscuit.js' => asset('runtime.js'), 'biscuit.css' => asset('biscuit.css')];
-        return ['number' => $number, 'publishedAt' => timestamp(), 'scope' => self::hash($scope), 'configHash' => self::hash($draft),
+        $sources = self::sources();
+        return ['number' => $number, 'publishedAt' => timestamp(), 'scope' => self::scope($draft), 'configHash' => self::hash($draft),
             'hashes' => array_map(static fn(string $content): string => hash('sha256', $content), $sources), 'config' => $draft, 'sources' => $sources];
     }
 
-    public static function admin(array $project): array
+    /**
+     * Empreinte de la portée du consentement : ce que le visiteur a accepté. Si elle change, le choix est redemandé.
+     * Les couleurs et la mise en page n’en font pas partie. Les langues n’y entrent que lorsqu’elles sont configurées.
+     */
+    public static function scope(array $draft): string
     {
-        $project['draftHash'] = self::hash($project['draft']);
-        $project['revisions'] = array_map(static fn(array $r): array => array_diff_key($r, ['sources' => true, 'config' => true]), $project['revisions']);
-        $project['audits'] = array_map(static function (array $audit): array {
-            $audit['attachment'] = !empty($audit['attachment']);
-            return $audit;
-        }, $project['audits']);
-        return $project;
+        $scope = array_intersect_key($draft, array_flip(['controller', 'policy', 'banner', 'purposes', 'google', 'languages', 'translations']));
+        $scope['services'] = array_map(static fn(array $s): array => array_intersect_key($s, array_flip([
+            'id', 'name', 'controller', 'purpose', 'kind', 'url', 'target', 'note', 'cleanup', 'code', 'summary', 'website', 'policy', 'trackers',
+        ])), self::visible($draft['services']));
+        return self::hash($scope);
+    }
+
+    /** Liste lisible des différences entre la dernière configuration publiée et le brouillon. */
+    public static function changes(?array $published, array $draft): array
+    {
+        $changes = [];
+        $add = static function (string $section, string $item, string $change, string $detail = '') use (&$changes): void {
+            $changes[] = compact('section', 'item', 'change') + ($detail !== '' ? ['detail' => $detail] : []);
+        };
+        $old = $published ?? [];
+        $settings = ['site' => 'Nom du projet', 'controller' => 'Responsable de traitement', 'policy' => 'Politique de confidentialité',
+            'dpo' => 'Contact du DPO', 'origins' => 'Origines autorisées', 'theme' => 'Thème de la bannière', 'languages' => 'Langues'];
+        foreach ($settings as $key => $label) {
+            if (($old[$key] ?? null) != ($draft[$key] ?? null)) {
+                $add('Paramètres', $label, 'modifié');
+            }
+        }
+        $texts = ['title' => 'Titre', 'message' => 'Message principal', 'intro' => 'Message complémentaire', 'reject' => 'Bouton « refuser »',
+            'accept' => 'Bouton « accepter »', 'customize' => 'Bouton « personnaliser »', 'save' => 'Bouton « enregistrer »', 'close' => 'Bouton « fermer »',
+            'policyLabel' => 'Lien politique', 'dpoLabel' => 'Lien DPO', 'necessaryTitle' => 'Titre de la section nécessaire',
+            'necessarySubtitle' => 'Sous-titre de la section nécessaire', 'necessary' => 'Description de la section nécessaire'];
+        foreach ($texts as $key => $label) {
+            if (($old['banner'][$key] ?? '') !== ($draft['banner'][$key] ?? '')) {
+                $add('Textes', $label, 'modifié');
+            }
+        }
+        $byId = static fn(array $list): array => array_column($list, null, 'id');
+        foreach ([['Finalités', 'purposes', ['name' => 'nom', 'description' => 'description', 'byService' => 'choix par partenaire']],
+            ['Services', 'services', ['name' => 'nom', 'controller' => 'responsable', 'purpose' => 'finalité', 'kind' => 'type', 'url' => 'URL ou identifiant',
+                'target' => 'conteneur', 'enabled' => 'activation', 'status' => 'inventaire', 'code' => 'identifiant technique', 'summary' => 'description courte',
+                'note' => 'description', 'website' => 'site du partenaire', 'policy' => 'politique du partenaire', 'trackers' => 'traceurs', 'cleanup' => 'nettoyage']]]
+            as [$section, $key, $fields]) {
+            $before = $byId($old[$key] ?? []);
+            $after = $byId($draft[$key] ?? []);
+            foreach ($after as $id => $item) {
+                if (!isset($before[$id])) {
+                    $add($section, $item['name'], 'ajouté');
+                    continue;
+                }
+                $diff = array_values(array_filter(array_keys($fields), static fn(string $f): bool => ($before[$id][$f] ?? null) != ($item[$f] ?? null)));
+                if ($diff) {
+                    $add($section, $item['name'], 'modifié', implode(', ', array_map(static fn(string $f): string => $fields[$f], $diff)));
+                }
+            }
+            foreach (array_diff_key($before, $after) as $item) {
+                $add($section, $item['name'], 'supprimé');
+            }
+        }
+        foreach (self::FLAGS as $flag) {
+            if (($old['google'][$flag] ?? '') !== ($draft['google'][$flag] ?? '')) {
+                $add('Consent Mode v2', $flag, 'modifié');
+            }
+        }
+        foreach (array_unique([...array_keys($old['translations'] ?? []), ...array_keys($draft['translations'] ?? [])]) as $code) {
+            $before = $old['translations'][$code] ?? null;
+            $after = $draft['translations'][$code] ?? null;
+            if ($before != $after) {
+                $add('Traductions', self::LANGUAGES[$code] ?? $code, $before === null ? 'ajouté' : ($after === null ? 'supprimé' : 'modifié'));
+            }
+        }
+        $appearance = array_unique([...array_keys($old['appearance'] ?? []), ...array_keys($draft['appearance'] ?? [])]);
+        $changed = array_values(array_filter($appearance, static fn(string $k): bool => ($old['appearance'][$k] ?? null) !== ($draft['appearance'][$k] ?? null)));
+        if ($changed) {
+            $add('Apparence', count($changed) . ' réglage' . (count($changed) > 1 ? 's' : ''), 'modifié', implode(', ', $changed));
+        }
+        return $changes;
+    }
+
+    /** Recopie les parties choisies d’une configuration source dans une configuration cible (à valider ensuite). */
+    public static function copy(array $source, array $target, array $parts): array
+    {
+        foreach ($parts as $part) {
+            foreach (self::COPY_PARTS[$part] ?? [] as $key) {
+                if (array_key_exists($key, $source)) {
+                    $target[$key] = $source[$key];
+                } else {
+                    unset($target[$key]);
+                }
+            }
+        }
+        return $target;
     }
 
     public static function str(mixed $value, int $maximum = 200, bool $required = false): string
@@ -196,14 +288,7 @@ final class Projects
             throw new HttpError(400, 'Ajoutez au moins une origine.');
         }
         $theme = in_array($input['theme'] ?? '', ['light', 'dark'], true) ? $input['theme'] : 'auto';
-        $banner = [];
-        foreach (['title' => 160, 'intro' => 800, 'necessary' => 800, 'necessaryTitle' => 160, 'necessarySubtitle' => 200, 'message' => 1200,
-            'reject' => 40, 'accept' => 40, 'customize' => 40, 'save' => 60, 'close' => 40, 'policyLabel' => 80, 'dpoLabel' => 80] as $field => $limit) {
-            $text = self::str($input['banner'][$field] ?? '', $limit);
-            if ($text !== '' || in_array($field, ['title', 'intro', 'necessary'], true)) {
-                $banner[$field] = $text;
-            }
-        }
+        $banner = self::bannerTexts($input['banner'] ?? [], true);
         $purposes = [];
         foreach (self::list($input['purposes'] ?? null, 12) as $purpose) {
             $id = self::str($purpose['id'] ?? '', 60, true);
@@ -252,7 +337,61 @@ final class Projects
         if ($appearance) {
             $result['appearance'] = $appearance;
         }
+        $languages = [];
+        foreach (self::list($input['languages'] ?? [], count(self::LANGUAGES)) as $code) {
+            if (!is_string($code) || !isset(self::LANGUAGES[$code]) || in_array($code, $languages, true)) {
+                throw new HttpError(400, 'Langue inconnue ou en double.');
+            }
+            $languages[] = $code;
+        }
+        if ($languages && $languages !== ['fr']) {
+            $result['languages'] = $languages;
+        }
+        // Traductions des langues secondaires : seuls les textes renseignés sont conservés, la bannière complète le reste.
+        $translations = [];
+        foreach (array_slice($languages, 1) as $code) {
+            $source = $input['translations'][$code] ?? [];
+            if (!is_array($source)) {
+                throw new HttpError(400, 'Traduction invalide.');
+            }
+            $entry = [];
+            if ($texts = self::bannerTexts(is_array($source['banner'] ?? null) ? $source['banner'] : [], false)) {
+                $entry['banner'] = $texts;
+            }
+            foreach ($purposes as $id => $purpose) {
+                $item = $source['purposes'][$id] ?? [];
+                $translated = array_filter(['name' => self::str($item['name'] ?? '', 100), 'description' => self::str($item['description'] ?? '', 600)],
+                    static fn(string $value): bool => $value !== '');
+                if ($translated) {
+                    $entry['purposes'][$id] = $translated;
+                }
+            }
+            if (($label = self::str($source['label'] ?? '', 60)) !== '') {
+                $entry['label'] = $label;
+            }
+            if ($entry) {
+                $translations[$code] = $entry;
+            }
+        }
+        if ($translations) {
+            $result['translations'] = $translations;
+        }
         return $result;
+    }
+
+    private static function bannerTexts(mixed $input, bool $required): array
+    {
+        if (!is_array($input)) {
+            throw new HttpError(400, 'Textes de bannière invalides.');
+        }
+        $texts = [];
+        foreach (self::BANNER as $field => $limit) {
+            $text = self::str($input[$field] ?? '', $limit);
+            if ($text !== '' || ($required && in_array($field, ['title', 'intro', 'necessary'], true))) {
+                $texts[$field] = $text;
+            }
+        }
+        return $texts;
     }
 
     private static function validateService(array $row, array $purposes): array

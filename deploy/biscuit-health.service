@@ -1,0 +1,14 @@
+[Unit]
+Description=Biscuit - contrôler /health et prévenir le webhook en cas de panne
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=biscuit-deploy
+WorkingDirectory=/srv/biscuit
+ExecStart=/usr/bin/php /srv/biscuit/bin/console health --notify
+NoNewPrivileges=true
+PrivateTmp=true
+TimeoutStartSec=1min
+# Code de sortie 1 en cas de panne : visible dans systemctl status, sans relance en boucle.
+SuccessExitStatus=1

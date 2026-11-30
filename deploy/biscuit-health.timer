@@ -1,0 +1,10 @@
+[Unit]
+Description=Biscuit - surveillance de /health toutes les cinq minutes
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=5min
+Unit=biscuit-health.service
+
+[Install]
+WantedBy=timers.target

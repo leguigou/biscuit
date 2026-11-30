@@ -1,0 +1,49 @@
+# Contrôles automatiques : syntaxe, installation, tests API et navigateur sur une instance de recette SQLite.
+name: Contrôles
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_call:
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: pdo_sqlite, mbstring, curl
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Syntaxe PHP
+        run: for f in src/*.php public/index.php bin/console; do php -l "$f"; done
+      - name: Syntaxe JavaScript
+        run: for f in public/*.js public/admin/*.js public/admin/pages/*.js tests/*.mjs; do node --check "$f"; done
+      - name: Cohérence de VERSION
+        run: grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' VERSION
+      - name: Installation et démarrage
+        run: |
+          echo "ADMIN_PASSWORD=$(openssl rand -hex 24)" >> "$GITHUB_ENV"
+          source "$GITHUB_ENV"
+          printf 'APP_URL=http://127.0.0.1:4780\nADMIN_PASSWORD=%s\nDB_DRIVER=sqlite\nDEMO_ENABLED=true\n' "$ADMIN_PASSWORD" > .env
+          php bin/console install
+          php bin/console install
+          php bin/console check
+          PHP_CLI_SERVER_WORKERS=4 php -S 127.0.0.1:4780 -t public public/index.php > server.log 2>&1 &
+          sleep 1
+          curl -fsS http://127.0.0.1:4780/health
+      - name: Tests API
+        run: node tests/api.mjs http://127.0.0.1:4780 "$ADMIN_PASSWORD"
+      - name: Tests navigateur
+        run: |
+          npm install --no-save --no-package-lock playwright@1.49.1
+          npx playwright install --with-deps chromium
+          node tests/e2e.mjs http://127.0.0.1:4780 "$ADMIN_PASSWORD"
+      - name: Journal du serveur en cas d’échec
+        if: failure()
+        run: tail -n 100 server.log

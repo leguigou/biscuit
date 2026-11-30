@@ -2,6 +2,8 @@ const params = new URL(location.href).searchParams;
 const id = params.get('project');
 document.documentElement.dataset.theme = localStorage.getItem('biscuit.admin.theme') === 'light' ? 'light' : 'dark';
 if (params.has('embedded')) document.body.classList.add('embedded');
+// Langue simulée de la page : la bannière choisit ses textes d’après l’attribut lang, comme sur le site.
+if (/^[a-z]{2}$/.test(params.get('lang') || '')) document.documentElement.lang = params.get('lang');
 if (/^[a-f\d]{24}$/.test(id || '')) {
   const js = document.createElement('script');
   js.src = '/biscuit-preview.js';

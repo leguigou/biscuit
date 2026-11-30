@@ -49,6 +49,7 @@ Ouvrez .env et définissez au minimum les valeurs suivantes. Pour le mot de pass
     DEMO_ENABLED=false
     GITHUB_REPOSITORY=leguigou/biscuit
     UPDATE_ENABLED=false
+    HEALTH_WEBHOOK_URL=
 
 Le fichier .env est ignoré par Git. Les variables du processus, lorsqu’elles sont présentes, sont prioritaires. Le serveur web doit pouvoir lire ce fichier sans pouvoir le modifier.
 
@@ -61,6 +62,8 @@ Préparez un hôte HTTPS avec votre nom de domaine et votre certificat. Copiez l
     sudo apachectl configtest
     sudo systemctl reload apache2
     curl -fsS https://biscuit.example.org/health
+
+Depuis la version 0.3.0, chaque projet, publication et preuve est stocké dans sa propre ligne de base (tables biscuit_projects, biscuit_revisions, biscuit_audits). Sur une instance 0.2.x, install migre automatiquement l’ancien état et le laisse intact dans biscuit_state comme sauvegarde. Sauvegardez la base avant cette mise à jour.
 
 Ouvrez APP_URL et connectez-vous avec ADMIN_PASSWORD. Une installation neuve sans mode de démonstration vous invite à créer votre premier projet. Indiquez ses origines autorisées, son responsable, sa politique de confidentialité et le contact public du DPO si applicable.
 
@@ -75,10 +78,10 @@ Pour reprendre un brouillon de l’ancien prototype, la commande install --impor
 
 ## Intégrer une bannière
 
-1. Créez un projet distinct pour chaque environnement. Une origine autorisée inclut le protocole et, si nécessaire, le port.
-2. Dans Services, renseignez les partenaires, leurs finalités, les traceurs et la méthode de chargement. Les services déclarés strictement nécessaires sont présentés à titre informatif.
+1. Créez un projet distinct pour chaque environnement. Une origine autorisée inclut le protocole et, si nécessaire, le port. Le bouton « Copier vers un projet » de la vue d’ensemble recopie dans le brouillon d’un autre projet, nouveau ou existant, les éléments choisis : finalités et services, textes et langues, apparence, informations légales. Les origines, le jeton et l’historique du projet de destination sont conservés.
+2. Dans Services, renseignez les partenaires, leurs finalités, les traceurs et la méthode de chargement. Les services déclarés strictement nécessaires sont présentés à titre informatif. L’écran Inventaire aide à repérer les oublis : il explore jusqu’à douze pages des origines du projet (sans exécuter le JavaScript) ou analyse une capture HAR dans le navigateur, reconnaît les services courants, signale ceux qui ne sont pas déclarés et pré-remplit leur fiche. Seuls les noms de domaines, les noms de cookies et les identifiants de balises sont relevés. L’exploration refuse les adresses internes et suit uniquement les liens et redirections du site.
 3. Déplacez les chargements facultatifs existants vers les règles de consentement du site. Contrôlez notamment le thème, les modules, les iframes et les balises ou fallbacks GTM.
-4. Utilisez Bannière et Apparence pour vérifier le rendu. Une finalité peut proposer des choix par partenaire. Publiez la configuration, puis copiez le script dans l’écran Intégration. Il propose les procédures HTML, Magento et Google Tag Manager.
+4. Utilisez Bannière et Apparence pour vérifier le rendu. Une finalité peut proposer des choix par partenaire. Avant chaque publication, Biscuit liste les changements depuis la version en ligne et indique s’ils redemanderont le consentement aux visiteurs. Publiez la configuration, puis copiez le script dans l’écran Intégration. Il propose les procédures HTML, Magento et Google Tag Manager.
 5. Vérifiez en navigation vierge la première visite, le refus, les choix partiels, la revisite et le retrait. Reprenez ces scénarios pour les pages pertinentes du site et archivez les résultats dans Preuves et audits.
 
 Pour rouvrir les préférences depuis le pied de page, utilisez un lien <a href="#biscuit-preferences">Gérer mes cookies</a> ou ajoutez data-biscuit-preferences à un bouton. Le lien fonctionne aussi lorsqu’il est cliqué avant la fin du chargement de Biscuit ou depuis une autre page, par exemple /mentions-legales#biscuit-preferences : la fenêtre s’ouvre au chargement et l’ancre est retirée de l’adresse. Évitez les liens javascript:, bloqués par certaines politiques CSP et inopérants avant le chargement du script.
@@ -86,6 +89,8 @@ Pour rouvrir les préférences depuis le pied de page, utilisez un lien <a href=
 L’écran Apparence règle les couleurs de la fenêtre pour chaque thème (fond, texte, liens et interrupteurs, boutons), avec un nuancier et une pipette dans les navigateurs compatibles, la disposition (empilée ou barre de trois boutons), la police, le logo, la largeur, les arrondis et le bouton de réouverture. Ce bouton peut rester visible, n’apparaître que tant qu’aucun choix n’est enregistré, ou être remplacé par le lien du site. Dans les deux derniers cas, gardez un lien de gestion des cookies sur toutes les pages. L’écran Bannière permet de modifier tous les textes et libellés. Une modification de texte change la portée et redemande le consentement après publication, une modification d’apparence non.
 
 Le chargeur, le runtime et la feuille de style publics sont servis avec un cache de cinq minutes, la configuration avec un cache privé d’une minute. Une publication peut donc mettre quelques minutes à atteindre tous les visiteurs. Les intégrations JavaScript peuvent utiliser BiscuitConsent.isAllowed('finalite'), BiscuitConsent.isServiceAllowed('partenaire') et BiscuitConsent.subscribe(callback). L’absence d’autorisation doit bloquer les chargements facultatifs. Les cookies HttpOnly, les traitements serveur et les effets déjà produits par un SDK demandent un traitement propre au site ou au fournisseur.
+
+La bannière peut être proposée en plusieurs langues (français, anglais, allemand, espagnol, italien, néerlandais). Choisissez les langues et la langue principale dans l’écran Bannière, puis traduisez les textes et les finalités dans chaque onglet ; un champ vide reprend le texte standard de Biscuit dans cette langue. La bannière s’affiche dans la langue de l’attribut lang de la page si elle est proposée, sinon dans celle du navigateur, sinon dans la langue principale. Faites relire les traductions personnalisées.
 
 Les choix visiteurs restent dans le navigateur pendant six mois, avec la date et l’empreinte de la portée publiée. Biscuit conserve les versions de configuration et les preuves techniques en base.
 
@@ -109,9 +114,9 @@ Dans Preuves et audits, importez une ou plusieurs captures HAR prises avant déc
 ## Mises à jour depuis GitHub
 
 1. Dans .env, utilisez GITHUB_REPOSITORY=leguigou/biscuit. Si vous utilisez votre propre dépôt, renseignez son propriétaire et son nom. Pour un dépôt privé, GITHUB_TOKEN doit avoir un accès en lecture aux publications du dépôt. Configurez séparément l’accès Git du compte biscuit-deploy, par exemple via une clé de déploiement SSH en lecture seule.
-2. Le dépôt Git origin doit correspondre à la valeur renseignée. Gardez un clone de déploiement propre. Une publication officielle utilise un tag tel que v0.3.0 et le fichier VERSION de ce tag contient 0.3.0. L’écran compare la dernière GitHub Release stable à la version installée.
+2. Le dépôt Git origin doit correspondre à la valeur renseignée. Gardez un clone de déploiement propre, sur la branche main. Seules les GitHub Releases stables dont le tag suit le format vX.Y.Z sont proposées, et le fichier VERSION de ce tag doit contenir X.Y.Z. Les branches et commits non publiés ne sont jamais proposés.
 3. Pour autoriser l’installation depuis le back-office, définissez UPDATE_ENABLED=true. Installez les unités systemd ci-dessous. Le compte PHP peut enregistrer une demande en base. Le compte de déploiement traite cette demande et possède les fichiers Git.
-4. Dans Mises à jour, cliquez sur Vérifier GitHub, puis sur Installer la version lorsqu’une version plus récente est proposée. L’écran indique la mise en file et l’état du traitement.
+4. Dans Système, cliquez sur Vérifier GitHub, puis sur Installer la version lorsqu’une version plus récente est proposée. L’écran indique la mise en file et l’état du traitement.
 
     sudo install -m 644 deploy/biscuit-update.service /etc/systemd/system/
     sudo install -m 644 deploy/biscuit-update.timer /etc/systemd/system/
@@ -119,6 +124,28 @@ Dans Preuves et audits, importez une ou plusieurs captures HAR prises avant déc
     sudo systemctl enable --now biscuit-update.timer
 
 Le service attend une demande, récupère le tag exact, vérifie le fichier VERSION et applique uniquement un avancement Git sans fusion. Il relance l’installation idempotente du schéma puis indique le résultat. Les fichiers .env et var/ sont ignorés par Git. Maintenez opcache.validate_timestamps=1 côté PHP-FPM ou prévoyez son rechargement dans votre procédure de déploiement. Sauvegardez la base avant une mise à jour. Les détails d’un échec sont visibles avec journalctl -u biscuit-update.service.
+
+### Retour arrière
+
+L’écran Système propose de revenir à la version publiée qui précède la version installée. Le service vérifie que cette version fait partie de l’historique installé, replace les fichiers sur son tag et rejoue l’installation du schéma. Les données sont conservées : les évolutions de schéma restent additives pour que la version précédente puisse les lire. Le retour arrière n’est possible que vers la version 0.3.0 ou une version ultérieure, les versions antérieures utilisant l’ancien stockage. Une mise à jour ultérieure reprend normalement.
+
+### Publier une nouvelle version
+
+Le workflow GitHub Actions « Contrôles » vérifie chaque demande de fusion : syntaxe PHP et JavaScript, installation, tests de l’API et tests navigateur. Pour publier une version, modifiez VERSION (par exemple 0.3.1) dans la demande de fusion. Une fois la demande fusionnée dans main, le workflow « Publication » rejoue les contrôles puis crée le tag v0.3.1 et la GitHub Release. Les instances la proposent alors dans l’écran Système. Les tests peuvent aussi être lancés localement sur une instance de recette avec DEMO_ENABLED=true :
+
+    node tests/api.mjs http://127.0.0.1:4780 "$ADMIN_PASSWORD"
+    node tests/e2e.mjs http://127.0.0.1:4780 "$ADMIN_PASSWORD"
+
+Le second script nécessite Playwright (npm install --no-save playwright puis npx playwright install chromium).
+
+## Surveillance
+
+GET /health renvoie 200 et la version lorsque l’application et la base répondent, 503 sinon. Un outil de supervision externe peut l’interroger. Biscuit fournit aussi une surveillance autonome : la commande php bin/console health --notify interroge /health, mémorise l’état dans var/health.json, affiché dans l’écran Système, et prévient le webhook HTTPS HEALTH_WEBHOOK_URL (Teams, Slack, Google Chat) lors d’une panne, toutes les heures tant qu’elle dure, puis au retour à la normale.
+
+    sudo install -m 644 deploy/biscuit-health.service /etc/systemd/system/
+    sudo install -m 644 deploy/biscuit-health.timer /etc/systemd/system/
+    sudo systemctl daemon-reload
+    sudo systemctl enable --now biscuit-health.timer
 
 ## Références
 

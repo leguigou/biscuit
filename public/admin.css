@@ -409,3 +409,32 @@ dialog footer{display:flex;justify-content:flex-end;gap:.6rem;padding:.9rem 1.25
   .form-actions{border-radius:var(--radius)}
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* ---------- Écrans ajoutés : publication, copie, langues, inventaire, système ---------- */
+.tab.add{display:inline-flex;align-items:center;gap:.4rem;color:var(--accent)}
+.check-grid{display:grid;gap:.35rem .9rem;grid-template-columns:repeat(3,minmax(0,1fr))}
+.check-grid.wide{grid-template-columns:repeat(2,minmax(0,1fr));gap:.8rem}
+.check-grid .hint{display:block;margin-left:2rem}
+.changes{display:grid;gap:.8rem}
+.change-group{border:1px solid var(--line);border-radius:var(--radius-sm);padding:.7rem .9rem;background:var(--card-2)}
+.change-group h4{margin:0 0 .4rem;font-size:.78rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.change-group ul{list-style:none;margin:0;padding:0;display:grid;gap:.35rem}
+.change-group li{display:flex;align-items:baseline;gap:.5rem;flex-wrap:wrap;font-size:.9rem}
+.change-group li small{color:var(--muted);flex-basis:100%;padding-left:.2rem}
+.dialog-body h3{display:flex;align-items:center;gap:.45rem}
+.pill.warn{color:var(--warn);background:var(--warn-soft);border-color:color-mix(in srgb,var(--warn) 35%,transparent)}
+.chips.small{margin:0;gap:.25rem}
+.chips.small li{font-size:.74rem;padding:.1rem .45rem}
+.chips li.ok{background:var(--success-bg);color:var(--success-ink);border-color:transparent}
+td .tip{margin-top:.3rem;color:var(--warn)}
+.stat.ok .stat-icon{color:var(--success-ink);background:var(--success-bg)}
+.stat.ko .stat-icon{color:var(--danger);background:var(--danger-soft)}
+.hero .btn.ghost.light{color:#f3f0ff;border-color:#ffffff40}
+.hero .btn.ghost.light:hover{background:#ffffff14}
+.table-toolbar.section-heading{margin:0}
+.table-toolbar h2{margin:0 0 .3rem}
+.table-toolbar p{margin:0}
+.loading{display:flex;align-items:center;gap:.6rem}
+.loading .icon{animation:spin 1.4s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (max-width:660px){.check-grid,.check-grid.wide{grid-template-columns:1fr}}

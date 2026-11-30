@@ -49,7 +49,7 @@ Le code est propre, sans dépendance externe et bien sécurisé. Écritures prot
 
 ### Risques restants (non bloquants, à connaître)
 
-- **Stockage en un seul bloc JSON.** Chaque publication archive environ 30 Ko. Sur MariaDB, la taille maximale d'un paquet (`max_allowed_packet`) vaut 16 Mo par défaut. Il faudra surveiller la taille, ou relever ce paramètre, au-delà de quelques centaines de publications.
+- ~~**Stockage en un seul bloc JSON.**~~ **Résolu en 0.3.0** : tables séparées par projet, publication et preuve, avec migration automatique.
 - **Un seul mot de passe administrateur**, sans comptes individuels ni double authentification. Il n'y a donc pas de traçabilité de qui modifie quoi. Recommandation : n'ouvrir le back-office que depuis le réseau interne ou le VPN.
 - **Derrière un CDN ou un proxy**, toutes les connexions semblent venir de la même adresse IP. Le blocage après 12 échecs devient alors commun à tous.
 - **Mises à jour automatiques.** Le système de mise à jour refuse de s'appliquer sur un clone modifié. Pour déployer cette version, publiez-la dans **votre propre dépôt GitHub** (fork), avec un tag et un fichier `VERSION` cohérents, puis faites pointer `GITHUB_REPOSITORY` vers ce dépôt.
@@ -97,3 +97,18 @@ Le code est propre, sans dépendance externe et bien sécurisé. Écritures prot
 - Le lien ouvre la fenêtre au clic. Il fonctionne aussi s'il est cliqué avant la fin du chargement, ou depuis une autre page (ex. `/mentions-legales#biscuit-preferences`). L'ancre est ensuite retirée de l'adresse ✅ (testé).
 
 *Ce rapport est un document de travail : relecture humaine requise avant diffusion.*
+
+---
+
+## 5. Version 0.3.0
+
+- **Changements avant publication** : la liste des modifications depuis la version en ligne s'affiche, avec un avertissement si les visiteurs devront refaire leur choix.
+- **Copie d'un projet vers un autre** (par exemple de Test vers Production) : vous choisissez les éléments copiés, et les origines et l'historique du projet de destination sont conservés.
+- **Publication automatique des versions** : si le fichier `VERSION` change sur `main`, les tests sont relancés, puis le tag et la Release GitHub sont créés.
+- **Stockage en tables séparées**, avec migration automatique depuis la 0.2.x. L'ancien état est conservé comme sauvegarde.
+- **Retour arrière en un clic** vers la version précédente (0.3.0 ou plus récente).
+- **Surveillance de `/health`** toutes les 5 minutes, avec alerte par webhook (Teams, Slack, Google Chat).
+- **Inventaire des cookies assisté** : exploration du site ou capture HAR, catalogue de 25 services courants et ajout au brouillon.
+- **Bannière en 6 langues** (fr, en, de, es, it, nl) : la langue suit l'attribut `lang` de la page.
+- **Back-office découpé en modules**, avec un gabarit HTML qui échappe par défaut tout ce qu'on y insère. Un test automatique vérifie qu'une donnée piégée reste du texte.
+
