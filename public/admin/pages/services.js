@@ -1,7 +1,8 @@
 import { html } from '../html.js';
 import { icon } from '../icons.js';
 import { project, saveDraft, serviceKey, split } from '../store.js';
-import { action, area, checkbox, field, flash, heading, modal, select, toggle } from '../ui.js';
+import { action, area, checkbox, field, flash, heading, modal, note, select, toggle } from '../ui.js';
+import { catalog, serviceFromCatalog } from '../catalog.js';
 
 export const title = 'Services';
 export const kinds = { script: 'JavaScript / SDK', iframe: 'Iframe', pixel: 'Pixel', google: 'Balise Google', gtm: 'Google Tag Manager', integration: 'Intégration manuelle' };
@@ -10,7 +11,7 @@ const flags = ['analytics_storage', 'ad_storage', 'ad_user_data', 'ad_personaliz
 export function view(p) {
   const label = s => s.purpose === 'necessary' ? 'Strictement nécessaire' : p.draft.purposes.find(x => x.id === s.purpose)?.name || s.purpose;
   return html`${heading('Services', 'Inventoriez les partenaires et associez chaque chargement à une finalité.',
-    html`${action('Lancer l’inventaire', 'goto-inventory', 'btn ghost', 'inventory')}${action('Ajouter un service', 'new-service', 'btn primary', 'plus')}`)}
+    html`${action('Lancer l’inventaire', 'goto-inventory', 'btn ghost', 'inventory')}${action('Ajouter depuis le catalogue', 'catalog-services', 'btn', 'layers')}${action('Ajouter un service', 'new-service', 'btn primary', 'plus')}`)}
     <section class="card table-card"><div class="table-toolbar"><label class="search">${icon('search')}<span class="visually-hidden">Rechercher un service</span><input id="filter" type="search" placeholder="Rechercher : nom, responsable, finalité…"></label></div>
     <div class="overflow"><table><thead><tr><th>Service</th><th>Finalité</th><th>Type</th><th>Inventaire</th><th>Exécution</th><th><span class="visually-hidden">Actions</span></th></tr></thead><tbody>
     ${p.draft.services.map(s => html`<tr data-filter="${[s.name, s.code, s.controller, label(s), s.status].join(' ')}"><td><strong>${s.name}</strong><small>${[s.controller, s.code].filter(Boolean).join(' · ')}</small></td>
@@ -78,7 +79,44 @@ export function serviceEditor(id, prefill = null) {
     sync();
   } });
 }
+/** Catalogue : coche des services courants et choix de leur finalité, ajout groupé au brouillon. */
+function catalogPicker() {
+  const draft = structuredClone(project().draft);
+  const purposes = draft.purposes;
+  const declared = entry => draft.services.some(s => s.code === entry.id || s.name.toLocaleLowerCase('fr') === entry.name.toLocaleLowerCase('fr'));
+  const target = entry => purposes.some(p => p.id === entry.purpose) ? entry.purpose : purposes[0]?.id;
+  const rows = [...catalog].sort((a, b) => a.name.localeCompare(b.name, 'fr'));
+  modal('Ajouter depuis le catalogue', html`
+    <p>Cochez les services utilisés par le site et choisissez leur finalité. Ils sont ajoutés au brouillon, activés en <strong>intégration manuelle</strong> : votre site ou GTM les charge après accord (<code>BiscuitConsent.isServiceAllowed('identifiant')</code>). Vous pourrez ensuite modifier chaque fiche.</p>
+    ${purposes.length ? '' : note('Créez d’abord une finalité dans l’écran Bannière.', 'warn')}
+    <label class="search">${icon('search')}<span class="visually-hidden">Rechercher</span><input type="search" id="catalog-filter" placeholder="Rechercher : Google, Facebook, avis…"></label>
+    <div class="catalog-list">${rows.map(entry => html`<div class="catalog-row" data-filter="${[entry.name, entry.controller, entry.summary, ...entry.aliases].join(' ')}">
+      ${declared(entry) ? html`<span class="pill on">Déjà déclaré</span>` : checkbox('pick', '', false, 'catalog-check', entry.id)}
+      <div class="catalog-info"><strong>${entry.name}</strong><small>${entry.summary || ''} · ${entry.controller}</small>${entry.note ? html`<small class="tip">${entry.note}</small>` : ''}</div>
+      <span class="select catalog-purpose"><select name="${'purpose:' + entry.id}" aria-label="${'Finalité de ' + entry.name}"${declared(entry) ? html` disabled` : ''}>
+        ${purposes.map(p => html`<option value="${p.id}"${p.id === target(entry) ? html` selected` : ''}>${p.name}</option>`)}</select>${icon('chevron', 'icon select-caret')}</span></div>`)}</div>
+    ${note('Descriptions et durées des cookies indicatives : vérifiez-les auprès de chaque partenaire. Hébergez les icônes sur votre domaine si vous en ajoutez.')}`,
+  'Ajouter la sélection', async data => {
+    const picked = data.getAll('pick');
+    if (!picked.length) throw new Error('Cochez au moins un service.');
+    for (const id of picked) {
+      const entry = catalog.find(item => item.id === id);
+      const service = serviceFromCatalog(entry, [], purposes);
+      Object.assign(service, { purpose: data.get('purpose:' + id) || service.purpose, kind: 'integration', url: '', enabled: true, status: 'déclaré' });
+      draft.services.push(service);
+    }
+    await saveDraft(draft);
+    flash(picked.length + ' service(s) ajouté(s) au brouillon.');
+  }, { icon: 'layers', wide: true, submitIcon: 'plus', after: dialog => {
+    const filter = dialog.querySelector('#catalog-filter');
+    filter.addEventListener('input', () => {
+      const query = filter.value.trim().toLocaleLowerCase('fr');
+      for (const row of dialog.querySelectorAll('.catalog-row')) row.hidden = !row.dataset.filter.toLocaleLowerCase('fr').includes(query);
+    });
+  } });
+}
 export const actions = {
+  'catalog-services': () => catalogPicker(),
   'new-service': () => serviceEditor(),
   'edit-service': button => serviceEditor(button.dataset.id)
 };
