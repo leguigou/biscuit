@@ -26,10 +26,11 @@ const groups = [['Pilotage', ['home']], ['Configuration', ['services', 'inventor
 const actions = Object.assign({}, shared, ...Object.values(pages).map(page => page.actions || {}));
 const brand = () => html`<div class="brand">${logo}<div><strong>Biscuit</strong><small>Gestion du consentement</small></div></div>`;
 
-function readTheme() {
-  try { return localStorage.getItem('biscuit.admin.theme') === 'light' ? 'light' : 'dark'; } catch { return 'dark'; }
-}
-document.documentElement.dataset.theme = readTheme();
+// Préférences d’affichage mémorisées dans ce navigateur : thème et menu replié.
+const remember = (key, value) => { try { localStorage.setItem('biscuit.admin.' + key, value); } catch {} };
+const recall = key => { try { return localStorage.getItem('biscuit.admin.' + key); } catch { return null; } };
+document.documentElement.dataset.theme = recall('theme') === 'light' ? 'light' : 'dark';
+document.documentElement.dataset.sidebar = recall('sidebar') === 'collapsed' ? 'collapsed' : 'expanded';
 
 function login() {
   mount(root, html`<main class="login"><section class="login-card">${brand()}<h1>Connexion</h1><p>Accédez au back-office de gestion du consentement.</p>
@@ -51,18 +52,22 @@ function sidebar(p) {
     if (!items.length) return '';
     const open = !app.closedGroups.has(name) || items.includes(app.page);
     return html`<details class="nav-group" data-group="${name}"${open ? html` open` : ''}><summary><span>${name}</span>${icon('chevron', 'icon caret')}</summary>
-      ${items.map(key => html`<button type="button" data-page="${key}"${key === app.page ? html` aria-current="page"` : ''}><span class="nav-icon">${icon(icons[key])}</span>${pages[key].title}</button>`)}</details>`;
+      ${items.map(key => html`<button type="button" data-page="${key}" title="${pages[key].title}"${key === app.page ? html` aria-current="page"` : ''}><span class="nav-icon">${icon(icons[key])}</span><span class="nav-label">${pages[key].title}</span></button>`)}</details>`;
   });
   const prod = p?.environment === 'Production';
-  return html`<aside class="sidebar" id="sidebar">${brand()}
-    <details class="project-switch"><summary><span class="project-badge${prod ? ' prod' : ''}">${icon('layers')}</span><span class="project-current"><small>Projet</small><strong>${p?.name || 'Aucun projet'}</strong></span>${icon('chevron', 'icon caret')}</summary>
+  const collapsed = document.documentElement.dataset.sidebar === 'collapsed';
+  const dark = document.documentElement.dataset.theme === 'dark';
+  return html`<aside class="sidebar" id="sidebar"><div class="brand">${logo}<div><strong>Biscuit</strong><small>Gestion du consentement</small></div>
+      <button type="button" class="collapse-btn" data-action="collapse" aria-expanded="${String(!collapsed)}" aria-controls="sidebar" title="${collapsed ? 'Déplier le menu' : 'Replier le menu'}" aria-label="${collapsed ? 'Déplier le menu' : 'Replier le menu'}">${icon('sidebar')}</button></div>
+    <details class="project-switch"><summary title="${'Projet : ' + (p?.name || 'aucun')}"><span class="project-badge${prod ? ' prod' : ''}">${icon('layers')}</span><span class="project-current"><small>Projet</small><strong>${p?.name || 'Aucun projet'}</strong></span>${icon('chevron', 'icon caret')}</summary>
       <div class="project-menu">${app.data.projects.map(item => html`<button type="button" class="project" data-project="${item.id}"${item.id === p?.id ? html` aria-current="true"` : ''}>
         <span class="project-dot${item.environment === 'Production' ? ' prod' : ''}"></span><span><strong>${item.name}</strong><small>${item.environment}</small></span></button>`)}
       ${action('Nouveau projet', 'new-project', 'add-project', 'plus')}</div></details>
     <nav aria-label="Navigation du projet">${nav}</nav>
-    <div class="sidebar-footer"><label class="toggle compact theme-toggle"><input type="checkbox" role="switch" data-theme-toggle${document.documentElement.dataset.theme === 'dark' ? html` checked` : ''}>
-      <span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span><span class="toggle-text">${icon('moon')}<strong>Thème sombre</strong></span></label>
-      ${app.data.demoEnabled ? link('Démo publique', '/demo', 'side-link') : ''}${action('Se déconnecter', 'logout', 'side-link', 'logout')}</div></aside>`;
+    <div class="sidebar-footer">
+      <button type="button" class="side-link theme-btn" data-action="theme" title="${dark ? 'Passer au thème clair' : 'Passer au thème sombre'}"><span class="theme-swatch">${icon(dark ? 'sun' : 'moon')}</span><span class="side-label">${dark ? 'Thème clair' : 'Thème sombre'}</span></button>
+      ${app.data.demoEnabled ? html`<a class="side-link" href="/demo" target="_blank" rel="noopener" title="Démo publique">${icon('external')}<span class="side-label">Démo publique</span></a>` : ''}
+      <button type="button" class="side-link" data-action="logout" title="Se déconnecter">${icon('logout')}<span class="side-label">Se déconnecter</span></button></div></aside>`;
 }
 function render() {
   const scroll = root.querySelector('.sidebar')?.scrollTop || 0;
@@ -90,18 +95,26 @@ root.addEventListener('toggle', event => {
   if (group.open) app.closedGroups.delete(group.dataset.group);
   else app.closedGroups.add(group.dataset.group);
 }, true);
-root.addEventListener('change', event => {
-  if (!event.target.matches('[data-theme-toggle]')) return;
-  const theme = event.target.checked ? 'dark' : 'light';
-  document.documentElement.dataset.theme = theme;
-  try { localStorage.setItem('biscuit.admin.theme', theme); } catch {}
-  for (const frame of root.querySelectorAll('iframe')) frame.contentWindow?.location.reload();
-});
+
 root.addEventListener('click', async event => {
   const button = event.target.closest('button');
   if (!button || !root.contains(button)) return;
   const { action: command, project: id, page: target } = button.dataset;
   if (command === 'menu') { root.querySelector('.shell').classList.toggle('menu-open'); return; }
+  if (command === 'theme') {
+    const theme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+    document.documentElement.dataset.theme = theme;
+    remember('theme', theme);
+    render();
+    return;
+  }
+  if (command === 'collapse') {
+    const collapsed = document.documentElement.dataset.sidebar !== 'collapsed';
+    document.documentElement.dataset.sidebar = collapsed ? 'collapsed' : 'expanded';
+    remember('sidebar', collapsed ? 'collapsed' : 'expanded');
+    render();
+    return;
+  }
   if (id) { app.selected = id; app.page = 'home'; render(); return; }
   if (target) { app.page = target; render(); return; }
   if (command === 'logout') {
