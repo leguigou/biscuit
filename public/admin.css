@@ -52,9 +52,9 @@ code{font:.86rem/1.5 ui-monospace,Consolas,'Courier New',monospace}
   background:linear-gradient(170deg,var(--side) 0%,var(--side-deep) 60%,var(--side-end) 100%);border-right:1px solid var(--side-edge)}
 .sidebar :focus-visible{outline-color:var(--focus)}
 .brand{display:flex;align-items:center;gap:.7rem;padding:.25rem .4rem .35rem}
-.brand>div{min-width:0}
+.brand>div{min-width:0;flex:1}
 .brand strong{display:block;font-size:1.3rem;line-height:1.1;letter-spacing:-.03em;font-weight:750}
-.brand small{display:block;font-size:.76rem;color:var(--side-muted);white-space:nowrap}
+.brand small{display:block;font-size:.76rem;color:var(--side-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mark{display:block;width:2.5rem;height:2.5rem;flex:none;filter:drop-shadow(0 4px 12px #8be9cd38);transition:transform .3s cubic-bezier(.3,1.4,.5,1)}
 .brand:hover .mark{transform:rotate(-12deg) scale(1.05)}
 .sidebar .collapse-btn{margin-left:auto;flex:none;display:grid;place-items:center;width:2.2rem;height:2.2rem;border-radius:.65rem;border:1px solid var(--side-edge);background:var(--side-box);color:var(--side-text);text-align:center;transition:background .15s,transform .25s}
@@ -478,3 +478,20 @@ td .tip{margin-top:.3rem;color:var(--warn)}
 .rich-hint{margin-left:auto;font-size:.72rem;color:var(--muted);font-family:ui-monospace,Consolas,monospace}
 .radio-cards.positions .radio-card{padding:.65rem .8rem}
 @media (max-width:660px){.rich-hint{display:none}}
+
+/* ---------- Thème clair : bandeau, blocs de code et connexion (les valeurs ci-dessus sont celles du thème sombre) ---------- */
+:root:not([data-theme=dark]) .hero{color:var(--text);border-color:var(--line);box-shadow:var(--shadow);
+  background:radial-gradient(ellipse at 90% -10%,#8f84f03d,transparent 55%),radial-gradient(ellipse at 0% 120%,#99efd24d,transparent 50%),linear-gradient(125deg,#ffffff,#f1effd)}
+:root:not([data-theme=dark]) .hero::after{background:repeating-radial-gradient(circle at center,#5146a800 0 24px,#5146a81f 25px 26px,#5146a800 27px 41px)}
+:root:not([data-theme=dark]) .hero p{color:var(--muted)}
+:root:not([data-theme=dark]) .hero .status.ok{color:var(--success-ink)}
+:root:not([data-theme=dark]) .hero .status.warn{color:var(--warn)}
+:root:not([data-theme=dark]) .hero .btn.ghost.light{color:var(--text);border-color:var(--line-strong)}
+:root:not([data-theme=dark]) .hero .btn.ghost.light:hover{background:var(--accent-soft)}
+:root:not([data-theme=dark]) pre{background:#f6f5fd;color:#2b2552;border-color:var(--line);box-shadow:none}
+:root:not([data-theme=dark]) .login{background:radial-gradient(ellipse 50rem 30rem at 20% 0%,#8f84f033,transparent 60%),radial-gradient(ellipse 40rem 26rem at 100% 100%,#99efd240,transparent 60%),var(--bg)}
+:root:not([data-theme=dark]) .login-card{color:var(--text);background:var(--card);border-color:var(--line);box-shadow:var(--shadow-lg)}
+:root:not([data-theme=dark]) .login-card .brand small,:root:not([data-theme=dark]) .login-card p{color:var(--muted)}
+:root:not([data-theme=dark]) .login-card input{color:var(--text);background:var(--input);border-color:var(--line-strong)}
+:root:not([data-theme=dark]) .login-card .field-label{color:var(--text)}
+:root:not([data-theme=dark]) .login-card .btn.primary{color:var(--on);background:linear-gradient(135deg,var(--action-2),var(--action));box-shadow:0 8px 24px color-mix(in srgb,var(--action) 35%,transparent)}
