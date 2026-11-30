@@ -16,7 +16,7 @@ L’extranet et la bannière utilisent du JavaScript et du CSS sans framework. L
 Les chemins et noms de services de l’exemple correspondent à Debian ou Ubuntu. Adaptez le socket PHP-FPM à la version installée. Si Apache, PHP-FPM et la base sont déjà disponibles, passez à la création de la base.
 
     sudo apt install apache2 php-fpm php-cli php-mysql php-curl php-mbstring mariadb-server git
-    sudo a2enmod proxy proxy_fcgi ssl
+    sudo a2enmod proxy proxy_fcgi ssl headers
     sudo systemctl enable --now apache2 mariadb
 
 Créez une base dédiée et son compte applicatif dans MySQL ou MariaDB. Utilisez un mot de passe différent de celui du back-office. Le compte SQL ci-dessous correspond à DB_HOST=127.0.0.1.
@@ -81,7 +81,11 @@ Pour reprendre un brouillon de l’ancien prototype, la commande install --impor
 4. Utilisez Bannière et Apparence pour vérifier le rendu. Une finalité peut proposer des choix par partenaire. Publiez la configuration, puis copiez le script dans l’écran Intégration. Il propose les procédures HTML, Magento et Google Tag Manager.
 5. Vérifiez en navigation vierge la première visite, le refus, les choix partiels, la revisite et le retrait. Reprenez ces scénarios pour les pages pertinentes du site et archivez les résultats dans Preuves et audits.
 
-Ajoutez data-biscuit-preferences à un bouton de pied de page pour rouvrir les préférences. Les intégrations JavaScript peuvent utiliser BiscuitConsent.isAllowed('finalite'), BiscuitConsent.isServiceAllowed('partenaire') et BiscuitConsent.subscribe(callback). L’absence d’autorisation doit bloquer les chargements facultatifs. Les cookies HttpOnly, les traitements serveur et les effets déjà produits par un SDK demandent un traitement propre au site ou au fournisseur.
+Ajoutez data-biscuit-preferences à un bouton de pied de page, ou utilisez un lien href="#biscuit-preferences", pour rouvrir les préférences. Lors d’une migration depuis un autre outil, l’écran Apparence accepte le nom d’une fonction existante, par exemple openAxeptioCookies : Biscuit la déclare si elle n’existe pas encore sur la page, et les liens href="javascript:openAxeptioCookies()" continuent de fonctionner une fois Biscuit chargé.
+
+L’écran Apparence règle les couleurs de la fenêtre pour chaque thème (fond, texte, liens et interrupteurs, boutons), avec un nuancier et une pipette dans les navigateurs compatibles, la disposition (empilée ou barre de trois boutons), la police, le logo, la largeur, les arrondis et le bouton de réouverture. Ce bouton peut rester visible, n’apparaître que tant qu’aucun choix n’est enregistré, ou être remplacé par le lien du site. Dans les deux derniers cas, gardez un lien de gestion des cookies sur toutes les pages. L’écran Bannière permet de modifier tous les textes et libellés. Une modification de texte change la portée et redemande le consentement après publication, une modification d’apparence non.
+
+Le chargeur, le runtime et la feuille de style publics sont servis avec un cache de cinq minutes, la configuration avec un cache privé d’une minute. Une publication peut donc mettre quelques minutes à atteindre tous les visiteurs. Les intégrations JavaScript peuvent utiliser BiscuitConsent.isAllowed('finalite'), BiscuitConsent.isServiceAllowed('partenaire') et BiscuitConsent.subscribe(callback). L’absence d’autorisation doit bloquer les chargements facultatifs. Les cookies HttpOnly, les traitements serveur et les effets déjà produits par un SDK demandent un traitement propre au site ou au fournisseur.
 
 Les choix visiteurs restent dans le navigateur pendant six mois, avec la date et l’empreinte de la portée publiée. Biscuit conserve les versions de configuration et les preuves techniques en base.
 
