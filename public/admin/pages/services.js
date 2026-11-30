@@ -44,7 +44,8 @@ export function serviceEditor(id, prefill = null) {
     <h3>Informations dans la bannière</h3><div class="form-grid">
       ${field('Site du partenaire', 'website', s.website, { type: 'url', maxlength: 2048 })}
       ${field('Politique de confidentialité du partenaire', 'policy', s.policy, { type: 'url', maxlength: 2048 })}</div>
-    ${field('Description courte', 'summary', s.summary, { maxlength: 200 })}
+    <div class="form-grid">${field('Description courte', 'summary', s.summary, { maxlength: 200 }, 'Affichée sous le nom du service.')}
+      ${field('Icône (URL HTTPS)', 'icon', s.icon, { type: 'url', maxlength: 2048, placeholder: 'https://www.exemple.fr/icones/service.svg' }, 'À héberger sur votre domaine : une icône chargée chez le partenaire lui transmettrait l’adresse IP du visiteur avant tout choix.')}</div>
     ${area('Description publique du service', 'note', s.note, { maxlength: 2000, rows: 3 })}
     ${area('Traceurs déclarés (nom | domaine | durée)', 'trackers', (s.trackers || []).map(t => [t.name, t.domain, t.duration].join(' | ')).join('\n'), { rows: 3, placeholder: '_ga | .exemple.fr | 13 mois' })}
     ${area('Traceurs propriétaires à effacer au retrait', 'cleanup', (s.cleanup || []).join('\n'), { rows: 2, placeholder: 'cookie:_ga, localStorage:nom, sessionStorage:nom' })}

@@ -8,9 +8,12 @@ const textFields = [
   ['title', 'Titre', 160], ['message', 'Message principal', 1200], ['intro', 'Message complémentaire', 800],
   ['reject', 'Bouton « refuser »', 40], ['accept', 'Bouton « accepter »', 40], ['customize', 'Bouton « personnaliser »', 40], ['save', 'Bouton « enregistrer »', 60],
   ['close', 'Bouton « fermer »', 40], ['policyLabel', 'Lien politique', 80], ['dpoLabel', 'Lien DPO', 80],
+  ['checkAll', 'Interrupteur « tout cocher »', 40], ['back', 'Bouton « retour »', 40], ['acceptAll', 'Bouton « j’accepte tout »', 40], ['next', 'Bouton « suivant »', 40],
+  ['finish', 'Bouton « terminer »', 40], ['googleTitle', 'Titre de l’étape Google', 160], ['googleIntro', 'Texte de l’étape Google', 800],
   ['necessaryTitle', 'Titre de la section nécessaire', 160], ['necessarySubtitle', 'Sous-titre de la section nécessaire', 200], ['necessary', 'Description de la section nécessaire', 800]
 ];
-const long = ['message', 'intro', 'necessary'];
+const pick = keys => textFields.filter(([key]) => keys.includes(key));
+const long = ['message', 'intro', 'necessary', 'googleIntro'];
 const languagesOf = p => p.draft.languages?.length ? p.draft.languages : ['fr'];
 const names = () => app.data.languages;
 
@@ -18,10 +21,12 @@ function textInputs(values, placeholders = {}) {
   const input = ([key, label, max]) => long.includes(key)
     ? richArea(label, key, values[key], { maxlength: max, rows: key === 'message' ? 6 : 3, placeholder: placeholders[key] }, key === 'message' ? 'Laissez vide pour le texte automatique (responsable et finalités). Séparez les paragraphes par une ligne vide.' : '')
     : field(label, key, values[key], { maxlength: max, placeholder: placeholders[key] });
-  return html`${input(textFields[0])}${input(textFields[1])}${input(textFields[2])}
-    <h3>Libellés des boutons et liens</h3><div class="form-grid">${textFields.slice(3, 10).map(input)}</div>
+  return html`${pick(['title', 'message', 'intro']).map(input)}
+    <h3>Libellés des boutons et liens</h3><div class="form-grid">${pick(['reject', 'accept', 'customize', 'save', 'close', 'policyLabel', 'dpoLabel']).map(input)}</div>
+    <h3>Parcours par étapes</h3><p class="hint">Utilisés quand l’écran Apparence propose le parcours « par étapes ».</p>
+    <div class="form-grid">${pick(['checkAll', 'back', 'acceptAll', 'next', 'finish', 'googleTitle']).map(input)}</div>${pick(['googleIntro']).map(input)}
     ${note('Le refus doit rester explicite (« Non merci », « Tout refuser », « Continuer sans accepter »). Modifier un texte redemandera le consentement après publication.')}
-    <h3>Services strictement nécessaires</h3>${textFields.slice(10).map(input)}`;
+    <h3>Services strictement nécessaires</h3>${pick(['necessaryTitle', 'necessarySubtitle', 'necessary']).map(input)}`;
 }
 
 export function view(p) {
@@ -37,7 +42,8 @@ export function view(p) {
     ? html`${radioCards('Thème de la bannière', 'theme', [['auto', 'Selon le système', 'Suit le réglage clair/sombre du visiteur.'], ['light', 'Clair', ''], ['dark', 'Sombre', '']], p.draft.theme, 'three')}
       ${textInputs(cfg, { title: 'Vos choix de confidentialité', message: p.draft.controller + ' et ses partenaires utilisent des cookies pour…', intro: 'Vos choix sont conservés pendant six mois. Vous pouvez les modifier à tout moment.',
         reject: 'Tout refuser', accept: 'Tout accepter', customize: 'Personnaliser', save: 'Enregistrer mes choix', close: 'Fermer', policyLabel: 'Politique de confidentialité',
-        dpoLabel: 'Contacter le DPO', necessaryTitle: 'Fonctionnement du site', necessary: 'Mémorise votre choix et permet les fonctions indispensables du site.' })}`
+        dpoLabel: 'Contacter le DPO', checkAll: 'Tout cocher', back: 'Retour', acceptAll: 'J’accepte tout', next: 'Suivant', finish: 'Terminer',
+        googleTitle: 'Décidez comment Google utilise vos données', googleIntro: 'Choisissez comment Google peut collecter et utiliser vos données sur ce site.', necessaryTitle: 'Fonctionnement du site', necessary: 'Mémorise votre choix et permet les fonctions indispensables du site.' })}`
     : html`${note('Laissez un champ vide pour utiliser le texte standard de Biscuit dans cette langue. Le texte principal est rappelé en gris.')}
       ${textInputs(translation.banner || {}, cfg)}
       <h3>Finalités</h3>${p.draft.purposes.map(purpose => html`<div class="form-grid">
