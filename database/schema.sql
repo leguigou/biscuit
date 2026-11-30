@@ -1,6 +1,41 @@
-CREATE TABLE IF NOT EXISTS biscuit_state (
-    id SMALLINT PRIMARY KEY,
-    payload LONGTEXT NOT NULL
+CREATE TABLE IF NOT EXISTS biscuit_meta (
+    name VARCHAR(40) PRIMARY KEY,
+    value TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS biscuit_projects (
+    id VARCHAR(24) PRIMARY KEY,
+    token VARCHAR(40) NOT NULL UNIQUE,
+    name VARCHAR(200) NOT NULL,
+    environment VARCHAR(20) NOT NULL,
+    position INTEGER NOT NULL,
+    draft LONGTEXT NOT NULL,
+    analytics LONGTEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS biscuit_revisions (
+    project_id VARCHAR(24) NOT NULL,
+    number INTEGER NOT NULL,
+    published_at VARCHAR(30) NOT NULL,
+    scope VARCHAR(64) NOT NULL,
+    config_hash VARCHAR(64) NOT NULL,
+    hashes TEXT NOT NULL,
+    config LONGTEXT NOT NULL,
+    sources LONGTEXT NOT NULL,
+    PRIMARY KEY (project_id, number)
+);
+CREATE TABLE IF NOT EXISTS biscuit_audits (
+    id VARCHAR(24) PRIMARY KEY,
+    project_id VARCHAR(24) NOT NULL,
+    created_at VARCHAR(30) NOT NULL,
+    revision INTEGER NULL,
+    type VARCHAR(70) NOT NULL,
+    title VARCHAR(200) NOT NULL,
+    notes MEDIUMTEXT NOT NULL,
+    image_hash VARCHAR(64) NULL
+);
+CREATE TABLE IF NOT EXISTS biscuit_audit_images (
+    id VARCHAR(24) PRIMARY KEY,
+    project_id VARCHAR(24) NOT NULL,
+    image MEDIUMBLOB NOT NULL
 );
 CREATE TABLE IF NOT EXISTS biscuit_login_attempts (
     ip_key VARCHAR(64) PRIMARY KEY,
@@ -14,8 +49,7 @@ CREATE TABLE IF NOT EXISTS biscuit_updates (
     requested_at VARCHAR(30) NOT NULL,
     finished_at VARCHAR(30) NULL
 );
-CREATE TABLE IF NOT EXISTS biscuit_audit_images (
-    id VARCHAR(24) PRIMARY KEY,
-    project_id VARCHAR(24) NOT NULL,
-    image MEDIUMBLOB NOT NULL
+CREATE TABLE IF NOT EXISTS biscuit_state (
+    id SMALLINT PRIMARY KEY,
+    payload LONGTEXT NOT NULL
 );

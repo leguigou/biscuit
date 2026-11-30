@@ -10,36 +10,42 @@ use Throwable;
 require __DIR__ . '/../src/bootstrap.php';
 
 try {
-    if (!in_array($argv[1] ?? '', ['install', 'check', 'update:work'], true)) {
-        fwrite(STDOUT, "php bin/console install [--import /chemin/store.json]\nphp bin/console check\nphp bin/console update:work\n");
+    $command = $argv[1] ?? '';
+    if (!in_array($command, ['install', 'check', 'update:work', 'health'], true)) {
+        fwrite(STDOUT, "php bin/console install [--import /chemin/store.json]\nphp bin/console check\nphp bin/console update:work\n" .
+            "php bin/console health [--notify]\n");
         exit(0);
     }
     $config = new Config();
-    $config->password();
     $config->url();
+    if ($command === 'health') {
+        // Contrôle de /health. --notify prévient HEALTH_WEBHOOK_URL lors d’un changement d’état. Code de sortie 1 en cas de panne.
+        $health = new Health($config);
+        $ok = $health->watch(in_array('--notify', $argv, true));
+        fwrite($ok ? STDOUT : STDERR, (Health::last()['message'] ?? '') . PHP_EOL);
+        exit($ok ? 0 : 1);
+    }
+    $config->password();
     $store = new Store($config);
-    $command = $argv[1];
     if ($command === 'install') {
-        $import = ($argv[2] ?? '') === '--import';
-        if ($import) {
+        $initial = Projects::initial($config);
+        if (($argv[2] ?? '') === '--import') {
+            if ($store->hasData()) {
+                throw new RuntimeException('L’import initial nécessite une base sans état Biscuit.');
+            }
             $path = $argv[3] ?? '';
             $data = $path !== '' && is_readable($path) ? file_get_contents($path) : false;
             $initial = $data === false ? null : json_decode($data, true, 512, JSON_THROW_ON_ERROR);
             if (!is_array($initial) || !isset($initial['projects']) || !array_is_list($initial['projects'])) {
                 throw new RuntimeException('Sauvegarde JSON illisible ou invalide.');
             }
-            $initial['demoId'] ??= null;
-        } else {
-            $initial = Projects::initial($config);
         }
-        $created = $store->install($initial);
-        if ($import && !$created) {
-            throw new RuntimeException('L’import initial nécessite une base sans état Biscuit.');
-        }
-        fwrite(STDOUT, 'Schéma Biscuit installé. ' . ($created ? 'Instance initialisée.' : 'Données existantes conservées.') . PHP_EOL);
+        $messages = ['created' => 'Instance initialisée.', 'migrated' => 'Données migrées vers les tables séparées. L’ancien état reste dans biscuit_state.',
+            'kept' => 'Données existantes conservées.'];
+        fwrite(STDOUT, 'Schéma Biscuit installé. ' . $messages[$store->install($initial)] . PHP_EOL);
     } elseif ($command === 'check') {
-        $store->read();
-        fwrite(STDOUT, 'Biscuit ' . Updates::version() . ' · PHP ' . PHP_VERSION . ' · Base accessible.' . PHP_EOL);
+        $store->check();
+        fwrite(STDOUT, 'Biscuit ' . Updates::version() . ' · PHP ' . PHP_VERSION . ' · Base accessible · ' . count($store->projects()) . ' projet(s).' . PHP_EOL);
     } else {
         (new Updates($config, $store))->work();
     }

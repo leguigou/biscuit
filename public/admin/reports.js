@@ -41,18 +41,34 @@ export async function summarizeHar(file) {
   let count = 0;
   let google = 0;
   let withCookies = 0;
+  // Noms des cookies uniquement (posés par une réponse ou envoyés par le navigateur) : les valeurs ne sont jamais lues.
+  const cookies = new Map();
+  // Premier segment du chemin par domaine (ex. /gtm.js, /gtag) : utile pour distinguer les balises, sans conserver l’URL.
+  const paths = new Map();
+  const addCookie = (name, host) => {
+    name = String(name ?? '').trim();
+    if (!/^[\w.$:%-]{1,120}$/.test(name)) return;
+    if (!cookies.has(name)) cookies.set(name, new Set());
+    cookies.get(name).add(host);
+  };
   for (const entry of entries) {
     let url;
     try { url = new URL(entry?.request?.url); } catch { continue; }
     if (!['http:', 'https:'].includes(url.protocol)) continue;
     const host = url.hostname;
     hosts.set(host, (hosts.get(host) || 0) + 1);
+    if (!paths.has(host)) paths.set(host, new Set());
+    if (paths.get(host).size < 10) paths.get(host).add('/' + (url.pathname.split('/')[1] || ''));
     count++;
     if (isGoogle(host)) google++;
     const headers = Array.isArray(entry?.response?.headers) ? entry.response.headers : [];
-    if (headers.some(header => String(header?.name).toLowerCase() === 'set-cookie') ||
-        (Array.isArray(entry?.response?.cookies) && entry.response.cookies.length > 0)) withCookies++;
+    const setCookies = headers.filter(header => String(header?.name).toLowerCase() === 'set-cookie');
+    if (setCookies.length || (Array.isArray(entry?.response?.cookies) && entry.response.cookies.length > 0)) withCookies++;
+    for (const header of setCookies) for (const line of String(header.value ?? '').split('\n')) addCookie(line.split('=')[0], host);
+    for (const cookie of [...(entry?.response?.cookies || []), ...(entry?.request?.cookies || [])]) addCookie(cookie?.name, host);
   }
   if (!count) throw new Error('Le HAR ne contient aucune requête HTTP ou HTTPS analysable.');
-  return { count, google, withCookies, hosts: [...hosts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])) };
+  return { count, google, withCookies, hosts: [...hosts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])),
+    paths: Object.fromEntries([...paths].map(([host, set]) => [host, [...set]])),
+    cookies: [...cookies].map(([name, set]) => ({ name, hosts: [...set] })).sort((a, b) => a.name.localeCompare(b.name)) };
 }

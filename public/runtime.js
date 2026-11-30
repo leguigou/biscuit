@@ -20,6 +20,53 @@
   let currentServices = {};
   let servicesByPurpose;
   const serviceKey = s => s.code || s.id;
+  // Textes par défaut par langue. La langue suit l’attribut lang de la page, parmi celles configurées pour le projet.
+  const DICT = {
+    fr: { title: 'Vos choix de confidentialité', intro: 'Vos choix sont conservés pendant six mois. Vous pouvez les modifier à tout moment.',
+      necessaryTitle: 'Fonctionnement du site', necessary: 'Mémorise votre choix et permet les fonctions indispensables du site.', always: 'Toujours actif',
+      reject: 'Tout refuser', accept: 'Tout accepter', customize: 'Personnaliser', save: 'Enregistrer mes choix', close: 'Fermer',
+      policyLabel: 'Politique de confidentialité', dpoLabel: 'Contacter le DPO', label: 'Gérer mes cookies', details: 'Détails de ',
+      website: 'Site du partenaire', partnerPolicy: 'Politique de confidentialité', allServices: 'Tous les services de la finalité ',
+      message: (c, p) => c + ' utilise des traceurs pour faire fonctionner le site.' + (p ? ' Avec votre accord, ils servent aussi aux finalités suivantes : ' + p + '.' : '') +
+        ' Vous pouvez accepter, refuser ou personnaliser vos choix ; refuser n’empêche pas d’utiliser le site.' },
+    en: { title: 'Your privacy choices', intro: 'Your choices are kept for six months. You can change them at any time.',
+      necessaryTitle: 'Essential site operation', necessary: 'Remembers your choice and enables the features the site needs to work.', always: 'Always active',
+      reject: 'Reject all', accept: 'Accept all', customize: 'Customise', save: 'Save my choices', close: 'Close',
+      policyLabel: 'Privacy policy', dpoLabel: 'Contact the DPO', label: 'Manage cookies', details: 'Details about ',
+      website: 'Partner website', partnerPolicy: 'Privacy policy', allServices: 'All services for ',
+      message: (c, p) => c + ' uses trackers to make the site work.' + (p ? ' With your consent, they are also used for: ' + p + '.' : '') +
+        ' You can accept, reject or customise your choices; rejecting does not prevent you from using the site.' },
+    de: { title: 'Ihre Datenschutzeinstellungen', intro: 'Ihre Auswahl wird sechs Monate lang gespeichert. Sie können sie jederzeit ändern.',
+      necessaryTitle: 'Betrieb der Website', necessary: 'Speichert Ihre Auswahl und ermöglicht die für die Website unverzichtbaren Funktionen.', always: 'Immer aktiv',
+      reject: 'Alle ablehnen', accept: 'Alle akzeptieren', customize: 'Anpassen', save: 'Auswahl speichern', close: 'Schließen',
+      policyLabel: 'Datenschutzerklärung', dpoLabel: 'Datenschutzbeauftragten kontaktieren', label: 'Cookie-Einstellungen', details: 'Details zu ',
+      website: 'Website des Partners', partnerPolicy: 'Datenschutzerklärung', allServices: 'Alle Dienste der Kategorie ',
+      message: (c, p) => c + ' verwendet Tracker, damit die Website funktioniert.' + (p ? ' Mit Ihrer Einwilligung dienen sie außerdem folgenden Zwecken: ' + p + '.' : '') +
+        ' Sie können zustimmen, ablehnen oder Ihre Auswahl anpassen; eine Ablehnung schränkt die Nutzung der Website nicht ein.' },
+    es: { title: 'Sus opciones de privacidad', intro: 'Sus opciones se conservan durante seis meses. Puede modificarlas en cualquier momento.',
+      necessaryTitle: 'Funcionamiento del sitio', necessary: 'Recuerda su elección y permite las funciones imprescindibles del sitio.', always: 'Siempre activo',
+      reject: 'Rechazar todo', accept: 'Aceptar todo', customize: 'Personalizar', save: 'Guardar mis opciones', close: 'Cerrar',
+      policyLabel: 'Política de privacidad', dpoLabel: 'Contactar con el DPD', label: 'Gestionar cookies', details: 'Detalles de ',
+      website: 'Sitio web del socio', partnerPolicy: 'Política de privacidad', allServices: 'Todos los servicios de la finalidad ',
+      message: (c, p) => c + ' utiliza rastreadores para que el sitio funcione.' + (p ? ' Con su consentimiento, también se utilizan para: ' + p + '.' : '') +
+        ' Puede aceptar, rechazar o personalizar sus opciones; rechazar no le impide utilizar el sitio.' },
+    it: { title: 'Le tue scelte sulla privacy', intro: 'Le tue scelte vengono conservate per sei mesi. Puoi modificarle in qualsiasi momento.',
+      necessaryTitle: 'Funzionamento del sito', necessary: 'Memorizza la tua scelta e consente le funzioni indispensabili del sito.', always: 'Sempre attivo',
+      reject: 'Rifiuta tutto', accept: 'Accetta tutto', customize: 'Personalizza', save: 'Salva le mie scelte', close: 'Chiudi',
+      policyLabel: 'Informativa sulla privacy', dpoLabel: 'Contatta il DPO', label: 'Gestisci i cookie', details: 'Dettagli su ',
+      website: 'Sito del partner', partnerPolicy: 'Informativa sulla privacy', allServices: 'Tutti i servizi della finalità ',
+      message: (c, p) => c + ' utilizza tracker per far funzionare il sito.' + (p ? ' Con il tuo consenso, servono anche per: ' + p + '.' : '') +
+        ' Puoi accettare, rifiutare o personalizzare le tue scelte; il rifiuto non ti impedisce di usare il sito.' },
+    nl: { title: 'Uw privacykeuzes', intro: 'Uw keuzes worden zes maanden bewaard. U kunt ze op elk moment wijzigen.',
+      necessaryTitle: 'Werking van de website', necessary: 'Onthoudt uw keuze en maakt de functies mogelijk die de website nodig heeft.', always: 'Altijd actief',
+      reject: 'Alles weigeren', accept: 'Alles accepteren', customize: 'Aanpassen', save: 'Mijn keuzes opslaan', close: 'Sluiten',
+      policyLabel: 'Privacybeleid', dpoLabel: 'Contact met de FG', label: 'Cookies beheren', details: 'Details over ',
+      website: 'Website van de partner', partnerPolicy: 'Privacybeleid', allServices: 'Alle diensten voor ',
+      message: (c, p) => c + ' gebruikt trackers om de website te laten werken.' + (p ? ' Met uw toestemming worden ze ook gebruikt voor: ' + p + '.' : '') +
+        ' U kunt accepteren, weigeren of uw keuzes aanpassen; weigeren belet u niet de website te gebruiken.' }
+  };
+  let lang = 'fr';
+  let dict = DICT.fr;
   const allowed = purpose => currentState[purpose] === true;
   const serviceAllowed = key => currentServices[key] === true;
   const readState = () => ({ ...currentState });
@@ -210,6 +257,12 @@
       const response = await fetch(url, { credentials: preview ? 'same-origin' : 'omit', referrerPolicy: 'no-referrer' });
       if (!response.ok) throw Error('configuration indisponible');
       config = await response.json();
+      // Langue : celle de la page si elle est proposée, sinon celle du navigateur, sinon la langue principale du projet.
+      const available = config.languages?.length ? config.languages : ['fr'];
+      const pageLang = (document.documentElement.lang || '').slice(0, 2).toLowerCase();
+      const wanted = pageLang ? [pageLang] : (navigator.languages || [navigator.language || '']).map(code => code.slice(0, 2).toLowerCase());
+      lang = wanted.find(code => available.includes(code)) || available[0];
+      dict = DICT[lang] || DICT.fr;
       servicesByPurpose = new Map(config.purposes.map(p => [p.id, config.services.filter(s => s.purpose === p.id)]));
       if (document.readyState === 'loading') await new Promise(resolve => document.addEventListener('DOMContentLoaded', resolve, { once: true }));
       choice = readChoice();
@@ -238,7 +291,7 @@
     if (service.summary) item.append(node('small', service.summary));
     if (!(service.note || service.website || service.policy || service.trackers?.length)) return;
     const details = node('details');
-    details.append(node('summary', 'Détails de ' + service.name));
+    details.append(node('summary', dict.details + service.name));
     if (service.note) details.append(node('p', service.note));
     if (service.trackers?.length) {
       const list = node('ul');
@@ -247,7 +300,7 @@
       }
       details.append(list);
     }
-    for (const [label, url] of [['Site du partenaire', service.website], ['Politique de confidentialité', service.policy]]) {
+    for (const [label, url] of [[dict.website, service.website], [dict.partnerPolicy, service.policy]]) {
       if (!url) continue;
       const link = node('a', label);
       link.href = url;
@@ -315,7 +368,12 @@
     return String(text).split(/\n\s*\n/).map(part => part.trim()).filter(Boolean).map(part => node('p', part));
   }
   function render() {
-    const texts = config.banner || {};
+    // Textes personnalisés de la langue affichée, complétés par les textes par défaut de cette même langue.
+    const primary = lang === (config.languages?.[0] || 'fr');
+    const translation = primary ? null : config.translations?.[lang] || {};
+    const custom = primary ? config.banner || {} : translation.banner || {};
+    const texts = new Proxy({}, { get: (_, key) => custom[key] || dict[key] || '' });
+    const purposeText = (purpose, key) => (primary ? null : translation.purposes?.[purpose.id]?.[key]) || purpose[key];
     const container = node('div');
     container.id = 'biscuit-consent';
     const shadow = container.attachShadow({ mode: 'open' });
@@ -323,6 +381,7 @@
     style.rel = 'stylesheet';
     style.href = preview ? base + '/biscuit.css' : base + '/embed/' + token + '/style.css';
     const ui = node('div', '', 'bc');
+    ui.lang = lang;
     ui.dataset.theme = config.theme;
     ui.hidden = true;
     style.addEventListener('load', () => { ui.hidden = false; }, { once: true });
@@ -331,7 +390,7 @@
     panel.setAttribute('aria-labelledby', 'biscuit-title');
     panel.id = 'biscuit-panel';
     const header = node('div', '', 'head');
-    const title = node('h2', texts.title || 'Vos choix de confidentialité');
+    const title = node('h2', texts.title);
     title.id = 'biscuit-title';
     const logo = node('img', '', 'logo');
     logo.alt = '';
@@ -340,20 +399,18 @@
     logo.addEventListener('error', () => { logo.hidden = true; });
     header.append(title, logo);
     applyAppearance(ui, logo);
-    const purposes = config.purposes.map(p => p.name.toLocaleLowerCase('fr')).join(', ');
+    const purposes = config.purposes.map(p => lang === 'de' ? purposeText(p, 'name') : purposeText(p, 'name').toLocaleLowerCase(lang)).join(', ');
     const body = node('div', '', 'body');
-    if (texts.message) body.append(...paragraphs(texts.message));
-    else body.append(node('p', config.controller + ' utilise des traceurs pour faire fonctionner le site.' +
-      (purposes ? ' Avec votre accord, ils servent aussi aux finalités suivantes : ' + purposes + '.' : '') +
-      ' Vous pouvez accepter, refuser ou personnaliser vos choix ; refuser n’empêche pas d’utiliser le site.'));
-    body.append(...paragraphs(texts.intro || 'Vos choix sont conservés pendant six mois. Vous pouvez les modifier à tout moment.'));
+    if (custom.message) body.append(...paragraphs(custom.message));
+    else body.append(node('p', dict.message(config.controller, purposes)));
+    body.append(...paragraphs(texts.intro));
     const choices = node('div', '', 'choices');
     const necessary = node('div', '', 'purpose');
     const necessaryHead = node('div', '', 'purpose-head');
-    necessaryHead.append(node('strong', texts.necessaryTitle || 'Fonctionnement du site'), node('span', 'Toujours actif', 'always'));
+    necessaryHead.append(node('strong', texts.necessaryTitle), node('span', dict.always, 'always'));
     necessary.append(necessaryHead);
     if (texts.necessarySubtitle) necessary.append(node('p', texts.necessarySubtitle));
-    necessary.append(node('p', texts.necessary || 'Mémorise votre choix et permet les fonctions indispensables du site.'));
+    necessary.append(node('p', texts.necessary));
     const essential = config.services.filter(s => s.purpose === 'necessary');
     if (essential.length) {
       const list = node('ul');
@@ -379,10 +436,10 @@
     };
     for (const purpose of config.purposes) {
       const item = node('div', '', 'purpose');
-      const { label, input } = switchControl(purpose.name, 'purpose-head');
+      const { label, input } = switchControl(purposeText(purpose, 'name'), 'purpose-head');
       const serviceInputs = [];
       inputs.set(purpose.id, { input, serviceInputs });
-      item.append(label, node('p', purpose.description));
+      item.append(label, node('p', purposeText(purpose, 'description')));
       const services = servicesByPurpose.get(purpose.id);
       if (services.length) {
         const list = node('ul');
@@ -401,7 +458,7 @@
         item.append(list);
       }
       if (serviceInputs.length) {
-        input.setAttribute('aria-label', 'Tous les services de la finalité ' + purpose.name);
+        input.setAttribute('aria-label', dict.allServices + purposeText(purpose, 'name'));
         input.addEventListener('change', () => {
           for (const control of serviceInputs) control.input.checked = input.checked;
         });
@@ -410,19 +467,19 @@
     }
     const mode = config.appearance?.reopenMode || 'always';
     const actions = node('div', '', 'actions');
-    const save = button(texts.save || 'Enregistrer mes choix', () => record(), 'equal save');
+    const save = button(texts.save, () => record(), 'equal save');
     const hide = () => {
       panel.hidden = true;
       syncReopen();
     };
-    const close = button(texts.close || 'Fermer', () => { hide(); if (!reopen.hidden) reopen.focus(); }, 'text');
-    const options = button(texts.customize || 'Personnaliser', () => {
+    const close = button(texts.close, () => { hide(); if (!reopen.hidden) reopen.focus(); }, 'text');
+    const options = button(texts.customize, () => {
       choices.hidden = false;
       options.hidden = true;
       save.hidden = false;
       inputs.values().next().value?.input.focus();
     }, 'equal customize');
-    const reopenLabel = config.appearance?.label || 'Gérer mes cookies';
+    const reopenLabel = (primary ? config.appearance?.label : translation.label) || dict.label;
     const reopen = button(config.appearance?.reopenStyle === 'icon' ? '' : reopenLabel, () => {
       if (!panel.hidden && !choice) hide();
       else openPanel(true);
@@ -467,18 +524,18 @@
       if (!reopen.hidden) reopen.focus();
       apply();
     }
-    actions.append(button(texts.reject || 'Tout refuser', () => record(false), 'equal reject'), options, save,
-      button(texts.accept || 'Tout accepter', () => record(true), 'equal accept'));
+    actions.append(button(texts.reject, () => record(false), 'equal reject'), options, save,
+      button(texts.accept, () => record(true), 'equal accept'));
     const links = node('div', '', 'links');
     if (config.policy) {
-      const policy = node('a', texts.policyLabel || 'Politique de confidentialité');
+      const policy = node('a', texts.policyLabel);
       policy.href = config.policy;
       policy.target = '_blank';
       policy.rel = 'noopener noreferrer';
       links.append(policy);
     }
     if (config.dpo) {
-      const contact = node('a', texts.dpoLabel || 'Contacter le DPO');
+      const contact = node('a', texts.dpoLabel);
       contact.href = 'mailto:' + config.dpo;
       links.append(contact);
     }

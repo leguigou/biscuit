@@ -2,3 +2,5 @@
 .env
 /var/*
 !/var/.gitkeep
+/node_modules/
+server.log
