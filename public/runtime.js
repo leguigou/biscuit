@@ -449,7 +449,8 @@
     const body = node('div', '', 'body');
     if (custom.message) body.append(...paragraphs(custom.message));
     else body.append(node('p', dict.message(config.controller, purposes)));
-    body.append(...paragraphs(texts.intro));
+    // Message complémentaire : affiché seulement s’il est renseigné (aucun texte par défaut).
+    if (custom.intro) body.append(...paragraphs(custom.intro));
 
     // Interrupteur accessible : case native avec role="switch", toujours décochée au départ.
     const switchControl = (text, className, detail) => {
