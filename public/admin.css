@@ -498,3 +498,6 @@ td .tip{margin-top:.3rem;color:var(--warn)}
 .frame-card{position:relative}
 .frame-restart{position:absolute;top:.8rem;right:.8rem;z-index:2;background:var(--card)}
 .preview-page.embedded #restart{display:none}
+.contrast{display:inline-flex;align-items:center;gap:.4rem;min-height:2.7rem;font-size:.84rem;font-weight:650}
+.contrast::before{content:'';width:.6rem;height:.6rem;border-radius:50%;background:currentColor}
+.contrast.ok{color:var(--success-ink)}.contrast.warn{color:var(--warn)}.contrast.ko{color:var(--danger)}

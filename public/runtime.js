@@ -363,6 +363,8 @@
         ui.style.setProperty('--button-' + theme, color);
         ui.style.setProperty('--text-' + theme, textColor(color));
       }
+      // Texte des boutons : couleur choisie, sinon noir ou blanc selon le contraste.
+      if (hex(appearance['buttonText' + suffix])) ui.style.setProperty('--text-' + theme, appearance['buttonText' + suffix]);
       for (const [key, variable] of [['bg', 'bg'], ['text', 'fg'], ['accent', 'accent']]) {
         if (hex(appearance[key + suffix])) ui.style.setProperty('--' + variable + '-' + theme, appearance[key + suffix]);
       }

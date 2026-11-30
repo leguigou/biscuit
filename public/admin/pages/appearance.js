@@ -4,7 +4,7 @@ import { project, rerender, saveDraft } from '../store.js';
 import { action, colorField, field, flash, heading, modal, note, radioCards, range, saveBar, toggle, withForm } from '../ui.js';
 
 export const title = 'Apparence';
-const keys = ['light', 'dark', 'bgLight', 'textLight', 'accentLight', 'bgDark', 'textDark', 'accentDark', 'side', 'label', 'layout', 'font', 'reopenMode', 'reopenStyle', 'logo',
+const keys = ['light', 'dark', 'bgLight', 'textLight', 'accentLight', 'bgDark', 'textDark', 'accentDark', 'buttonTextLight', 'buttonTextDark', 'side', 'label', 'layout', 'font', 'reopenMode', 'reopenStyle', 'logo',
   'position', 'logoPosition', 'backdrop', 'flow'];
 const numbers = ['radius', 'padding', 'panelRadius', 'width', 'logoHeight'];
 function read(form) {
@@ -18,12 +18,14 @@ export function view(p) {
   const style = p.draft.appearance || {};
   const palette = (themeLabel, suffix, defaults) => html`<div class="palette"><h4>${themeLabel}</h4><div class="form-grid">
     ${colorField('Fond de la fenêtre', 'bg' + suffix, style['bg' + suffix], defaults[0])}${colorField('Texte', 'text' + suffix, style['text' + suffix], defaults[1])}
-    ${colorField('Liens et interrupteurs', 'accent' + suffix, style['accent' + suffix], defaults[2])}${colorField('Boutons de choix', suffix === 'Light' ? 'light' : 'dark', style[suffix === 'Light' ? 'light' : 'dark'], defaults[3])}</div></div>`;
+    ${colorField('Liens et interrupteurs', 'accent' + suffix, style['accent' + suffix], defaults[2])}${colorField('Boutons de choix', suffix === 'Light' ? 'light' : 'dark', style[suffix === 'Light' ? 'light' : 'dark'], defaults[3])}
+    ${colorField('Texte des boutons', 'buttonText' + suffix, style['buttonText' + suffix], defaults[4], 'Automatique', 'Laissez vide : noir ou blanc selon le bouton.')}
+    <div class="field contrast-field"><span class="field-label">Lisibilité des boutons</span><span class="contrast" data-contrast="${suffix}" aria-live="polite"></span></div></div></div>`;
   return html`${heading('Apparence', 'Couleurs, mise en page et bouton de réouverture de la fenêtre de consentement.', action('Rétablir les valeurs par défaut', 'reset-appearance', 'btn ghost', 'updates'))}
     <div class="banner-grid sticky-preview"><section class="card frame-card"><button type="button" class="btn small ghost frame-restart" data-action="restart-preview">${icon('updates')}<span>Recommencer le test</span></button><iframe id="live-preview" title="Aperçu interactif du style" src="${'/preview?project=' + p.id + '&embedded=1'}"></iframe></section>
     <section class="card"><form id="appearance-form"><h2>${icon('style')}Couleurs</h2>
       ${note('Cliquez sur une pastille ou sur la pipette pour prélever une couleur à l’écran (logo, site). L’aperçu se met à jour en direct.')}
-      ${palette('Thème clair', 'Light', ['#fbfaff', '#221e43', '#5146a8', '#5146a8'])}${palette('Thème sombre', 'Dark', ['#1e2139', '#f5f2ff', '#a2efd6', '#a2efd6'])}
+      ${palette('Thème clair', 'Light', ['#fbfaff', '#221e43', '#5146a8', '#5146a8', '#ffffff'])}${palette('Thème sombre', 'Dark', ['#1e2139', '#f5f2ff', '#a2efd6', '#a2efd6', '#132b32'])}
       ${note('Une seule couleur pour « Tout refuser » et « Tout accepter » : la CNIL exige un effort et une visibilité équivalents. Le texte des boutons s’adapte au contraste.', '', 'shield')}
       <h3>Mise en page</h3>
       ${radioCards('Parcours de choix', 'flow', [['single', 'Un seul écran', '« Personnaliser » déplie toutes les finalités sous le texte.'],
@@ -55,6 +57,24 @@ export function bind(root) {
   const push = () => frame.contentWindow?.postMessage({ type: 'biscuit-appearance', appearance: read(form) }, location.origin);
   form.addEventListener('input', push);
   form.addEventListener('change', push);
+  // Contraste texte / bouton (WCAG) : 4,5:1 minimum recommandé pour un texte de cette taille.
+  const luminance = hex => hex.slice(1).match(/../g).map(c => parseInt(c, 16) / 255)
+    .map(v => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4).reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
+  const valid = value => /^#[a-f\d]{6}$/i.test(value || '');
+  const contrast = () => {
+    for (const [suffix, button, fallback] of [['Light', 'light', '#5146a8'], ['Dark', 'dark', '#a2efd6']]) {
+      const fill = valid(form.elements[button].value) ? form.elements[button].value : fallback;
+      const chosen = form.elements['buttonText' + suffix].value;
+      const text = valid(chosen) ? chosen : luminance(fill) > 0.179 ? '#000000' : '#ffffff';
+      const [a, b] = [luminance(fill), luminance(text)].sort((x, y) => y - x);
+      const ratio = (a + 0.05) / (b + 0.05);
+      const box = form.querySelector('[data-contrast="' + suffix + '"]');
+      box.textContent = 'Contraste ' + ratio.toFixed(1).replace('.', ',') + ':1 · ' + (ratio >= 4.5 ? 'bien lisible' : ratio >= 3 ? 'juste lisible' : 'difficile à lire');
+      box.className = 'contrast ' + (ratio >= 4.5 ? 'ok' : ratio >= 3 ? 'warn' : 'ko');
+    }
+  };
+  form.addEventListener('input', contrast);
+  contrast();
   withForm(form, async () => {
     const draft = structuredClone(project().draft);
     draft.appearance = read(form);
