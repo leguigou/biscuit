@@ -17,7 +17,7 @@ final class Projects
         'reject' => 40, 'accept' => 40, 'customize' => 40, 'save' => 60, 'close' => 40, 'policyLabel' => 80, 'dpoLabel' => 80,
         'checkAll' => 40, 'back' => 40, 'acceptAll' => 40, 'next' => 40, 'finish' => 40, 'googleTitle' => 160, 'googleIntro' => 800];
     /** Parties d’une configuration qu’on peut copier d’un projet à un autre. */
-    public const COPY_PARTS = ['catalog' => ['purposes', 'services', 'google', 'googleStep'], 'texts' => ['banner', 'theme', 'languages', 'translations'],
+    public const COPY_PARTS = ['catalog' => ['purposes', 'services', 'google', 'googleStep', 'onlyUsedPurposes'], 'texts' => ['banner', 'theme', 'languages', 'translations'],
         'appearance' => ['appearance'], 'settings' => ['controller', 'policy', 'dpo']];
 
     public static function id(int $length = 12): string
@@ -36,7 +36,7 @@ final class Projects
                     ['id' => 'marketing', 'name' => 'Publicité', 'description' => 'Mesurer les campagnes et personnaliser la publicité.'],
                     ['id' => 'experience', 'name' => 'Services externes', 'description' => 'Afficher des contenus externes et activer des fonctionnalités facultatives.'],
                 ],
-                'google' => array_combine(self::FLAGS, ['analytics', 'marketing', 'marketing', 'marketing']), 'services' => [],
+                'google' => array_combine(self::FLAGS, ['analytics', 'marketing', 'marketing', 'marketing']), 'services' => [], 'onlyUsedPurposes' => true,
             ]];
     }
 
@@ -106,6 +106,11 @@ final class Projects
         $scope['services'] = array_map(static fn(array $s): array => array_intersect_key($s, array_flip([
             'id', 'name', 'controller', 'purpose', 'kind', 'url', 'target', 'note', 'cleanup', 'code', 'summary', 'website', 'policy', 'trackers',
         ])), self::visible($draft['services']));
+        if (!empty($draft['onlyUsedPurposes'])) {
+            $scope['onlyUsedPurposes'] = true;
+            $active = array_column($scope['services'], 'purpose');
+            $scope['purposes'] = array_values(array_filter($scope['purposes'], static fn(array $p): bool => in_array($p['id'], $active, true)));
+        }
         return self::hash($scope);
     }
 
@@ -159,6 +164,9 @@ final class Projects
         }
         if (($old['googleStep'] ?? false) !== ($draft['googleStep'] ?? false)) {
             $add('Consent Mode v2', 'Étape des signaux Google dans la bannière', !empty($draft['googleStep']) ? 'ajouté' : 'supprimé');
+        }
+        if (($old['onlyUsedPurposes'] ?? false) !== ($draft['onlyUsedPurposes'] ?? false)) {
+            $add('Finalités', 'Affichage des finalités sans service actif', 'modifié');
         }
         foreach (self::FLAGS as $flag) {
             if (($old['google'][$flag] ?? '') !== ($draft['google'][$flag] ?? '')) {
@@ -338,6 +346,9 @@ final class Projects
         // Étape dédiée aux signaux Google dans la bannière : le visiteur choisit chaque signal.
         if (($input['googleStep'] ?? false) === true) {
             $result['googleStep'] = true;
+        }
+        if (($input['onlyUsedPurposes'] ?? false) === true) {
+            $result['onlyUsedPurposes'] = true;
         }
         $result['purposes'] = array_values($purposes);
         $result['services'] = array_values($services);

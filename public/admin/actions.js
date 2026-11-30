@@ -15,7 +15,7 @@ async function publish() {
   let review;
   try { review = await api(endpoint('changes')); } catch (error) { flash(error.message); return; }
   const sections = Map.groupBy(review.changes, change => change.section);
-  const nothing = review.identical || (!review.first && !review.changes.length);
+  const nothing = review.identical;
   modal('Publier la configuration', html`
     <p>Le projet <strong>${project().name}</strong> servira cette configuration aux origines autorisées. La version précédente reste disponible dans l’historique.</p>
     ${nothing ? note('Le brouillon est identique à la version en ligne : il n’y a rien à publier.')
@@ -24,7 +24,7 @@ async function publish() {
       : note('Changements de présentation uniquement : les choix déjà enregistrés par les visiteurs sont conservés.', '', 'check')}
     ${review.changes.length ? html`<h3>${icon('diff')}${review.first ? 'Contenu de la première version' : 'Changements depuis la version ' + review.number}</h3><div class="changes">${[...sections].map(([section, items]) => html`
       <div class="change-group"><h4>${section}</h4><ul>${items.map(change => html`<li><span class="pill ${badge[change.change] ?? ''}">${change.change}</span><strong>${change.item}</strong>${change.detail ? html`<small>${change.detail}</small>` : ''}</li>`)}</ul></div>`)}</div>`
-      : review.first ? '' : html`<p>Aucun changement de configuration. Les fichiers de la bannière ont été mis à jour avec l’application.</p>`}`,
+      : review.first || nothing ? '' : html`<p>La publication inclut des modifications techniques qui ne figurent pas dans le détail.</p>`}`,
   nothing ? '' : 'Publier la version ' + (review.number + 1), async () => {
     replaceProject(await api(endpoint('publish'), 'POST', { expected: project().draftHash }));
     app.page = 'history';

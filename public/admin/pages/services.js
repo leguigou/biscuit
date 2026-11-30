@@ -31,26 +31,30 @@ export function bind(root) {
 export function serviceEditor(id, prefill = null) {
   const draft = structuredClone(project().draft);
   const existing = draft.services.find(s => s.id === id);
-  const s = existing || prefill || { id: crypto.randomUUID(), kind: 'script', status: 'configuré', cleanup: [] };
+  const s = existing || prefill || { id: crypto.randomUUID(), kind: 'integration', status: 'configuré', cleanup: [] };
   modal(existing ? 'Modifier le service' : 'Ajouter un service', html`<div class="form-grid">
       ${field('Nom du service', 'name', s.name, { required: true, maxlength: 200 })}
-      ${field('Responsable de traitement', 'controller', s.controller, { required: true, maxlength: 200 })}
-      ${field('Identifiant technique', 'code', s.code, { maxlength: 60, placeholder: s.id }, 'Utilisé par isServiceAllowed().')}
-      ${select('Finalité', 'purpose', [...draft.purposes.map(p => [p.id, p.name]), ['necessary', 'Strictement nécessaire (information)']], s.purpose)}
-      ${select('Type', 'kind', Object.entries(kinds), s.kind)}
-      ${select('État de l’inventaire', 'status', ['configuré', 'observé', 'déclaré', 'à vérifier'].map(v => [v, v]), s.status)}
-      ${field('URL ou identifiant Google / GTM', 'url', s.url, { maxlength: 2048 })}
-      ${field('ID du conteneur (iframe)', 'target', s.target, { maxlength: 100 })}</div>
-    ${toggle('enabled', 'Activer après autorisation de la finalité', 'Biscuit charge le service uniquement si le visiteur l’autorise.', s.enabled)}
-    <h3>Informations dans la bannière</h3><div class="form-grid">
+      ${field('Responsable de traitement', 'controller', s.controller, { required: true, maxlength: 200 }, 'Organisation responsable des données pour cet usage.')}
+      ${select('Finalité', 'purpose', [['', 'Choisir selon l’usage'], ...draft.purposes.map(p => [p.id, p.name]), ['necessary', 'Strictement nécessaire (information)']], s.purpose,
+        'Choisissez ce que le service fait sur votre site. Un service nécessaire sert uniquement une fonction demandée, comme le panier.')}
+      ${select('Qui charge le service ?', 'kind', Object.entries(kinds).map(([key, text]) => [key, key === 'integration' ? 'Mon site ou GTM (intégration manuelle)' : 'Biscuit · ' + text]), s.kind)}</div>
+    <div data-service-manual>${note('Pour une intégration manuelle, votre site ou GTM doit vérifier le choix avant de lancer le service. Cette fiche seule ne bloque pas une balise déjà installée.')}</div>
+    <div data-service-necessary>${note('Ce service est présenté pour information sans bouton de consentement. Justifiez son caractère indispensable dans votre documentation.')}</div>
+    <div data-service-optional>${toggle('enabled', 'Proposer ce service dans la bannière', 'Le service pourra être autorisé par le visiteur. Laissez désactivé si vous faites uniquement l’inventaire.', s.enabled)}</div>
+    <div data-service-url>${field('URL ou identifiant Google / GTM', 'url', s.url, { maxlength: 2048 })}</div>
+    <div data-service-target>${field('ID du conteneur (iframe)', 'target', s.target, { maxlength: 100 })}</div>
+    ${field('Description courte', 'summary', s.summary, { maxlength: 200 }, 'Expliquez à quoi sert ce service pour le visiteur.')}
+    <details class="service-fields"><summary>Informations complémentaires dans la bannière</summary><div class="form-grid">
       ${field('Site du partenaire', 'website', s.website, { type: 'url', maxlength: 2048 })}
       ${field('Politique de confidentialité du partenaire', 'policy', s.policy, { type: 'url', maxlength: 2048 })}</div>
-    <div class="form-grid">${field('Description courte', 'summary', s.summary, { maxlength: 200 }, 'Affichée sous le nom du service.')}
-      ${field('Icône (URL HTTPS)', 'icon', s.icon, { type: 'url', maxlength: 2048, placeholder: 'https://www.exemple.fr/icones/service.svg' }, 'À héberger sur votre domaine : une icône chargée chez le partenaire lui transmettrait l’adresse IP du visiteur avant tout choix.')}</div>
+    ${field('Icône (URL HTTPS)', 'icon', s.icon, { type: 'url', maxlength: 2048, placeholder: 'https://www.exemple.fr/icones/service.svg' }, 'Hébergez-la sur votre domaine pour éviter une requête au partenaire avant le choix.')}
     ${area('Description publique du service', 'note', s.note, { maxlength: 2000, rows: 3 })}
-    ${area('Traceurs déclarés (nom | domaine | durée)', 'trackers', (s.trackers || []).map(t => [t.name, t.domain, t.duration].join(' | ')).join('\n'), { rows: 3, placeholder: '_ga | .exemple.fr | 13 mois' })}
+    ${area('Traceurs déclarés (nom | domaine | durée)', 'trackers', (s.trackers || []).map(t => [t.name, t.domain, t.duration].join(' | ')).join('\n'), { rows: 3, placeholder: '_ga | .exemple.fr | 13 mois' })}</details>
+    <details class="service-fields"><summary>Réglages techniques et inventaire</summary>
+    ${field('Identifiant technique', 'code', s.code, { maxlength: 60, placeholder: s.id }, 'Utilisé par isServiceAllowed().')}
+    ${select('État de l’inventaire', 'status', ['configuré', 'observé', 'déclaré', 'à vérifier'].map(v => [v, v]), s.status)}
     ${area('Traceurs propriétaires à effacer au retrait', 'cleanup', (s.cleanup || []).join('\n'), { rows: 2, placeholder: 'cookie:_ga, localStorage:nom, sessionStorage:nom' })}
-    ${existing ? checkbox('remove', 'Supprimer ce service du brouillon', false, 'danger') : ''}`,
+    ${existing ? checkbox('remove', 'Supprimer ce service du brouillon', false, 'danger') : ''}</details>`,
   'Enregistrer', async data => {
     let updated;
     if (data.has('remove')) draft.services = draft.services.filter(item => item.id !== s.id);
@@ -62,6 +66,8 @@ export function serviceEditor(id, prefill = null) {
       });
       updated = { ...s, ...Object.fromEntries(data), code: String(data.get('code')).trim(), enabled: data.has('enabled'), cleanup: split(data.get('cleanup')), trackers };
       if (updated.purpose === 'necessary') Object.assign(updated, { enabled: false, kind: 'integration', url: '', target: '' });
+      if (updated.kind !== 'iframe') updated.target = '';
+      if (updated.kind === 'integration' && s.kind !== 'integration') updated.url = '';
       if (existing) draft.services = draft.services.map(item => item.id === s.id ? updated : item);
       else draft.services.push(updated);
     }
@@ -74,8 +80,32 @@ export function serviceEditor(id, prefill = null) {
     flash(prefill ? 'Service ajouté au brouillon.' : 'Brouillon enregistré.');
   }, { icon: 'services', wide: true, after: dialog => {
     const purpose = dialog.querySelector('[name=purpose]');
-    const sync = () => { dialog.querySelector('[name=enabled]').disabled = dialog.querySelector('[name=kind]').disabled = purpose.value === 'necessary'; };
+    purpose.required = true;
+    const kind = dialog.querySelector('[name=kind]');
+    const enabled = dialog.querySelector('[name=enabled]');
+    const url = dialog.querySelector('[name=url]');
+    const target = dialog.querySelector('[name=target]');
+    const urlField = dialog.querySelector('[data-service-url]');
+    const urlLabels = { script: 'Adresse du script JavaScript', iframe: 'Adresse du contenu à intégrer', pixel: 'Adresse du pixel',
+      google: 'Identifiant de la balise Google', gtm: 'Identifiant du conteneur GTM' };
+    const sync = () => {
+      const necessary = purpose.value === 'necessary';
+      const manual = kind.value === 'integration';
+      const iframe = kind.value === 'iframe' && !necessary;
+      kind.disabled = enabled.disabled = necessary;
+      dialog.querySelector('[data-service-necessary]').hidden = !necessary;
+      dialog.querySelector('[data-service-optional]').hidden = necessary;
+      dialog.querySelector('[data-service-manual]').hidden = necessary || !manual;
+      urlField.hidden = url.disabled = necessary || manual;
+      urlField.querySelector('.field-label').textContent = urlLabels[kind.value] || 'Adresse du service';
+      url.placeholder = { google: 'G-XXXXXXXXXX', gtm: 'GTM-XXXXXXX' }[kind.value] || 'https://…';
+      dialog.querySelector('[data-service-target]').hidden = target.disabled = !iframe;
+      url.required = !url.disabled && enabled.checked;
+      target.required = iframe && enabled.checked;
+    };
     purpose.addEventListener('change', sync);
+    kind.addEventListener('change', sync);
+    enabled.addEventListener('change', sync);
     sync();
   } });
 }
@@ -91,7 +121,7 @@ function catalogPicker() {
     ${purposes.length ? '' : note('Créez d’abord une finalité dans l’écran Bannière.', 'warn')}
     <label class="search">${icon('search')}<span class="visually-hidden">Rechercher</span><input type="search" id="catalog-filter" placeholder="Rechercher : Google, Facebook, avis…"></label>
     <div class="catalog-list">${rows.map(entry => html`<div class="catalog-row" data-filter="${[entry.name, entry.controller, entry.summary, ...entry.aliases].join(' ')}">
-      ${declared(entry) ? html`<span class="pill on">Déjà déclaré</span>` : checkbox('pick', '', false, 'catalog-check', entry.id)}
+      ${declared(entry) ? html`<span class="pill on">Déjà déclaré</span>` : checkbox('pick', html`<span class="visually-hidden">Ajouter ${entry.name}</span>`, false, 'catalog-check', entry.id)}
       <div class="catalog-info"><strong>${entry.name}</strong><small>${entry.summary || ''} · ${entry.controller}</small>${entry.note ? html`<small class="tip">${entry.note}</small>` : ''}</div>
       <span class="select catalog-purpose"><select name="${'purpose:' + entry.id}" aria-label="${'Finalité de ' + entry.name}"${declared(entry) ? html` disabled` : ''}>
         ${purposes.map(p => html`<option value="${p.id}"${p.id === target(entry) ? html` selected` : ''}>${p.name}</option>`)}</select>${icon('chevron', 'icon select-caret')}</span></div>`)}</div>

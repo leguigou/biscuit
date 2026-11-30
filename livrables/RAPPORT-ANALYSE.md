@@ -26,7 +26,7 @@ Projet analysé : `leguigou/biscuit` v0.2.1 (commit `bac4dc2`). Modifications : 
 ### Points à traiter par Cabesto (hors logiciel)
 
 1. **Qualifier chaque traceur.** Classer un service en « nécessaire » dans Biscuit ne suffit pas à l'exempter de consentement. L'analyse se fait service par service, avec le DPO.
-2. **Preuve du consentement.** Biscuit n'enregistre aucune preuve individuelle côté serveur. C'est un choix de conception, pour la protection des données. Il prouve le *dispositif* : versions publiées avec empreintes, captures et audits. C'est une différence avec les « consentements certifiés » d'Axeptio. Le DPO doit confirmer que ce niveau de preuve est suffisant.
+2. **Preuve du consentement.** Biscuit documente le dispositif avec les versions publiées, leurs empreintes, les captures et les audits. Les visiteurs conservent leurs décisions localement. Le DPO doit examiner si cette stratégie répond aux besoins de preuve.
 3. **Lien « Gérer mes cookies » sur toutes les pages.** C'est obligatoire si le bouton est masqué après le choix (fonctionnement que vous demandez). Votre pied de page l'a déjà ✅.
 4. **Journaux Apache** (adresses IP des visiteurs) : fixer une durée de conservation et une purge.
 5. **Données saisies dans « Preuves et audits »** : ne pas y mettre de noms, d'identifiants ni de valeurs de cookies.
@@ -66,7 +66,7 @@ Le code est propre, sans dépendance externe et bien sécurisé. Écritures prot
 4. Créer un projet **Test** (origine de préproduction), puis déclarer les services : GA4, pixels, YouTube, etc.
 5. Configurer **Apparence** (disposition « Barre de trois boutons », couleurs, logo, « Tant qu'aucun choix ») et **Bannière** (textes). Puis **Publier**.
 6. Recette dans une fenêtre de navigation privée : premier affichage, refus, choix partiel, acceptation, retrait via le lien du pied de page. Contrôler l'onglet Réseau et les cookies, et archiver le tout dans « Preuves et audits ».
-7. Migration : **retirer le script Axeptio**, insérer celui de Biscuit et remplacer le lien du pied de page par `<a href="#biscuit-preferences">Gérer mes cookies</a>`. Tous les visiteurs reverront la bannière une fois, ce qui est normal. Recommandé : ajouter les cookies `axeptio_*` dans « Traceurs à effacer ».
+7. Retirer le script de l’ancien gestionnaire, installer celui de Biscuit et remplacer le lien du pied de page par `<a href="#biscuit-preferences">Gérer mes cookies</a>`. Recueillir le choix dans le nouveau dispositif et traiter les anciens traceurs selon la procédure de migration.
 8. Créer le projet **Production** et reprendre la même recette.
 
 > Rappel : tester d'abord hors production, et prévoir une sauvegarde de la base avant chaque mise à jour.

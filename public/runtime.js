@@ -276,6 +276,10 @@
       const response = await fetch(url, { credentials: preview ? 'same-origin' : 'omit', referrerPolicy: 'no-referrer' });
       if (!response.ok) throw Error('configuration indisponible');
       config = await response.json();
+      if (config.onlyUsedPurposes === true) {
+        const activePurposes = new Set(config.services.map(service => service.purpose));
+        config.purposes = config.purposes.filter(purpose => activePurposes.has(purpose.id));
+      }
       // Langue : celle de la page si elle est proposée, sinon celle du navigateur, sinon la langue principale du projet.
       const available = config.languages?.length ? config.languages : ['fr'];
       const pageLang = (document.documentElement.lang || '').slice(0, 2).toLowerCase();
@@ -637,7 +641,16 @@
     }
     links.append(close);
     let openPanel;
-    if (!steps) {
+    const informational = config.onlyUsedPurposes === true && !blocks.length && !googleBlock;
+    if (informational) {
+      if (steps) necessary.prepend(necessaryHead);
+      panel.append(header, necessary, links);
+      openPanel = focus => {
+        panel.hidden = false;
+        syncReopen();
+        if (focus) title.focus();
+      };
+    } else if (!steps) {
       // Parcours sur un écran : finalités dépliées par « Personnaliser ».
       const choices = node('div', '', 'choices');
       choices.append(necessary, ...blocks.map(b => b.item));
@@ -728,7 +741,7 @@
       };
     }
     panel.addEventListener('keydown', event => {
-      if (event.key === 'Escape' && choice) close.click();
+      if (event.key === 'Escape' && (choice || informational)) close.click();
     });
     window.addEventListener('biscuit:close', hide);
     ui.append(backdrop, panel, reopen);
@@ -766,7 +779,7 @@
       };
       window.addEventListener('message', listener);
     }
-    if (choice) hide();
+    if (choice || (informational && !preview)) hide();
     else openPanel(false);
     if (!preview) fromHash();
   }

@@ -23,11 +23,11 @@ function textInputs(values, placeholders = {}) {
       : key === 'intro' ? 'Facultatif : rien n’est affiché si le champ est vide. Exemple : « Votre choix est conservé pendant 6 mois… »' : '')
     : field(label, key, values[key], { maxlength: max, placeholder: placeholders[key] });
   return html`${pick(['title', 'message', 'intro']).map(input)}
-    <h3>Libellés des boutons et liens</h3><div class="form-grid">${pick(['reject', 'accept', 'customize', 'save', 'close', 'policyLabel', 'dpoLabel']).map(input)}</div>
-    <h3>Parcours par étapes</h3><p class="hint">Utilisés quand l’écran Apparence propose le parcours « par étapes ».</p>
+    <details class="service-fields"><summary>Libellés des boutons et liens</summary><div class="form-grid">${pick(['reject', 'accept', 'customize', 'save', 'close', 'policyLabel', 'dpoLabel']).map(input)}</div>
+    ${note('Gardez un refus explicite et aussi accessible que l’acceptation.')}</details>
+    <details class="service-fields"><summary>Libellés du parcours par étapes et de Google</summary><p class="hint">À configurer si vous utilisez le parcours par étapes ou l’écran Google facultatif.</p>
     <div class="form-grid">${pick(['checkAll', 'back', 'acceptAll', 'next', 'finish', 'googleTitle']).map(input)}</div>${pick(['googleIntro']).map(input)}
-    ${note('Le refus doit rester explicite (« Non merci », « Tout refuser », « Continuer sans accepter »). Modifier un texte redemandera le consentement après publication.')}
-    <h3>Services strictement nécessaires</h3>${pick(['necessaryTitle', 'necessarySubtitle', 'necessary']).map(input)}`;
+    </details><details class="service-fields"><summary>Texte des services strictement nécessaires</summary>${pick(['necessaryTitle', 'necessarySubtitle', 'necessary']).map(input)}</details>`;
 }
 
 export function view(p) {
@@ -41,6 +41,7 @@ export function view(p) {
     <button class="tab add" type="button" data-action="manage-languages">${icon('globe')}<span>Langues</span></button></div>`;
   const form = primary
     ? html`${radioCards('Thème de la bannière', 'theme', [['auto', 'Selon le système', 'Suit le réglage clair/sombre du visiteur.'], ['light', 'Clair', ''], ['dark', 'Sombre', '']], p.draft.theme, 'three')}
+      ${toggle('onlyUsedPurposes', 'Afficher uniquement les finalités utilisées', 'Une finalité sans service actif reste hors de la bannière. Ajoutez une intégration manuelle pour un usage piloté par votre site.', p.draft.onlyUsedPurposes)}
       ${textInputs(cfg, { title: 'Vos choix de confidentialité', message: p.draft.controller + ' et ses partenaires utilisent des cookies pour…', intro: 'Facultatif · laissez vide pour ne rien afficher',
         reject: 'Tout refuser', accept: 'Tout accepter', customize: 'Personnaliser', save: 'Enregistrer mes choix', close: 'Fermer', policyLabel: 'Politique de confidentialité',
         dpoLabel: 'Contacter le DPO', checkAll: 'Tout cocher', back: 'Retour', acceptAll: 'J’accepte tout', next: 'Suivant', finish: 'Terminer',
@@ -52,13 +53,13 @@ export function view(p) {
         ${field('Description', 'purpose-description:' + purpose.id, translation.purposes?.[purpose.id]?.description, { maxlength: 600, placeholder: purpose.description })}</div>`)}
       ${field('Libellé du bouton de réouverture', 'label', translation.label, { maxlength: 60, placeholder: p.draft.appearance?.label || 'Gérer mes cookies' })}`;
   return html`${heading('Bannière', 'Le visiteur garde la main sur ses préférences à tout moment.', link('Ouvrir l’aperçu', '/preview?project=' + p.id + '&lang=' + current, 'btn ghost', 'eye'))}
-    ${callout('Ce que garantit la bannière', [
+    <details class="service-fields banner-guidance"><summary>Vérifier les règles de consentement</summary>${callout('Ce que garantit la bannière', [
       ['Refus aussi simple que l’acceptation :', '« Tout refuser » et « Tout accepter » au premier niveau, même apparence.'],
       ['Rien n’est coché par défaut :', 'les finalités facultatives restent désactivées tant que le visiteur ne les active pas.'],
-      ['Aucun dépôt avant le choix :', 'les services facultatifs ne sont chargés qu’après autorisation (silence = refus).'],
+      ['Services pilotés par Biscuit :', 'ils restent bloqués tant que le visiteur n’a pas donné son accord. Vérifiez aussi les scripts déjà installés sur le site.'],
       ['Retrait permanent :', 'le bouton ou le lien #biscuit-preferences permet de modifier ou retirer son choix à tout moment.'],
       ['Durée :', 'le choix (accord ou refus) est conservé six mois puis redemandé.']
-    ], 'Ces garanties techniques ne remplacent pas l’analyse juridique : la qualification des traceurs et les textes restent sous la responsabilité de l’exploitant.')}
+    ], 'Ces garanties techniques ne remplacent pas l’analyse juridique : la qualification des traceurs et les textes restent sous la responsabilité de l’exploitant.')}</details>
     ${tabs}
     <div class="banner-grid sticky-preview"><section class="card frame-card"><button type="button" class="btn small ghost frame-restart" data-action="restart-preview">${icon('updates')}<span>Recommencer le test</span></button><iframe title="Aperçu interactif de la bannière" src="${'/preview?project=' + p.id + '&embedded=1&lang=' + current}"></iframe></section>
     <section class="card"><h2>${icon('banner')}${primary ? 'Textes et thème' : 'Traduction · ' + (names()[current] || current)}</h2><form id="banner-form" data-lang="${current}">${form}${saveBar('Enregistrer et actualiser l’aperçu')}</form></section></div>
@@ -76,6 +77,7 @@ export function bind(root) {
     if (lang === languagesOf(p)[0]) {
       draft.theme = data.get('theme');
       draft.banner = texts;
+      draft.onlyUsedPurposes = data.has('onlyUsedPurposes');
     } else {
       const purposes = Object.fromEntries(p.draft.purposes.map(purpose => [purpose.id,
         { name: String(data.get('purpose-name:' + purpose.id) ?? ''), description: String(data.get('purpose-description:' + purpose.id) ?? '') }]));

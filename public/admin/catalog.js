@@ -69,9 +69,7 @@ export const catalog = [
   { id: 'wonderpush', summary: 'Envoi de notifications push sur les applications et sites web', name: 'WonderPush', controller: 'WonderPush', purpose: 'experience', kind: 'integration',
     aliases: ['wonderpush'], hosts: ['wonderpush.com'], cookies: [], website: 'https://www.wonderpush.com/' },
   { id: 'avis-verifies', summary: 'Recueillir les avis des utilisateurs', name: 'Avis Vérifiés', controller: 'Skeepers', purpose: 'experience', kind: 'integration',
-    aliases: ['avis vérifiés', 'avis verifies', 'skeepers'], hosts: ['avis-verifies.com', 'skeepers.io'], cookies: [], website: 'https://www.avis-verifies.com/' },
-  { id: 'axeptio', summary: 'Ancien outil de gestion du consentement', name: 'Axeptio (ancien outil de consentement)', controller: 'Axeptio', purpose: 'experience', kind: 'integration',
-    aliases: ['axeptio'], hosts: ['axept.io'], cookies: ['axeptio_*'], note: 'À retirer du site lors du passage à Biscuit. Ajoutez ses cookies au nettoyage.' }
+    aliases: ['avis vérifiés', 'avis verifies', 'skeepers'], hosts: ['avis-verifies.com', 'skeepers.io'], cookies: [], website: 'https://www.avis-verifies.com/' }
 ];
 
 // Cookies techniques courants posés par le site lui-même (CMS, e-commerce, CDN). À qualifier : souvent strictement nécessaires.

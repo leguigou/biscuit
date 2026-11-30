@@ -36,6 +36,8 @@ Un examen du trafic exige des captures réelles sur le site hôte. L’analyse H
 
 ## Cycle de consentement et intégration
 
+Les nouveaux projets activent onlyUsedPurposes pour proposer uniquement les finalités comportant un service actif. Les finalités masquées ne donnent aucune autorisation. Quand aucun choix facultatif n’est à recueillir, la bannière reste fermée et les préférences servent à consulter les informations. Les configurations existantes peuvent activer ce réglage dans l’écran Bannière. Déclarer les services pilotés par le site comme intégrations manuelles pour qu’ils soient proposés dans ce mode.
+
 1. Le script public charge le runtime archivé du projet. Le runtime demande la configuration pour l’origine du site hôte, sans envoyer de cookie d’administration. L’API publique fournit les services activés et les déclarations strictement nécessaires.
 2. Le runtime lit localStorage à la clé biscuit.consent.<jeton-public>. L’enregistrement contient la date, l’empreinte de portée et les choix booléens. Les choix par service s’ajoutent lorsque la granularité est activée. Le choix a une validité de six mois calendaires et se recontrôle à l’initialisation et lors de certains changements d’état du navigateur.
 3. La portée tient compte, entre autres, des finalités, des services déclarés, des signaux et des informations de bannière prises en compte par le calcul. Un nouveau périmètre entraîne une nouvelle demande. Une modification des seules couleurs ou du thème préserve le même périmètre.
