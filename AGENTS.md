@@ -16,7 +16,7 @@ Ce guide s’applique à tout le dépôt. Biscuit est un gestionnaire de consent
 
 | Écran ou fonction | Comportement |
 | --- | --- |
-| Connexion et navigation | Une instance utilise un mot de passe d’administration défini dans .env. La connexion ouvre une session PHP. Le thème clair ou sombre de l’extranet est mémorisé dans ce navigateur. |
+| Connexion et navigation | Une instance utilise un mot de passe d’administration défini dans .env. La connexion dure ADMIN_SESSION_DAYS jours (30 par défaut, de 1 à 90) : un jeton aléatoire en cookie, dont seule l’empreinte est stockée dans biscuit_admin_sessions. La déconnexion révoque le jeton et un changement d’ADMIN_PASSWORD invalide toutes les connexions. Le thème clair ou sombre de l’extranet est mémorisé dans ce navigateur. |
 | Projets et vue d’ensemble | Créer des projets Production ou Test avec un jeton public par projet. Définir les origines autorisées exactes, le responsable, la politique de confidentialité et le contact public du DPO. La vue affiche les compteurs et donne accès à l’intégration et à l’aperçu. La copie recopie des parties choisies du brouillon (catalogue, textes et langues, apparence, informations légales) vers le brouillon d’un autre projet, existant ou nouveau, sans toucher à ses origines, son jeton ni ses publications. |
 | Services | Déclarer un partenaire et son responsable, un identifiant technique, une finalité, un type, un état d’inventaire, des descriptions, des liens, les traceurs et les clés à nettoyer. L’activation est distincte de l’inventaire. Types disponibles : JavaScript ou SDK, iframe, pixel, balise Google, GTM et intégration manuelle. |
 | Services strictement nécessaires | Entrées déclaratives de type intégration manuelle. Elles apparaissent sans interrupteur dans la bannière. Le site hôte gère leur éventuelle exécution. La qualification doit être justifiée par leur usage réel. |
@@ -83,7 +83,7 @@ Quand un traitement s’appuie sur le consentement, le responsable doit pouvoir 
 | CLI et déploiement | bin/console, src/Updates.php et deploy/. |
 | Configuration et version | .env.example documente les variables. .env et les fichiers d’exécution restent hors Git. VERSION doit correspondre au tag d’une GitHub Release stable. |
 
-La production utilise PHP 8.2+, Apache/PHP-FPM et MySQL ou MariaDB. SQLite est prévu pour la recette locale. Utiliser public/ comme racine web. Garder les modifications de schéma rejouables et les écritures d’état transactionnelles. Les sessions administratives utilisent HttpOnly et SameSite=Strict, ainsi que Secure pour une instance HTTPS. Les tentatives de connexion sont limitées avec une clé dérivée de l’adresse réseau pour cet usage administratif. Pour modifier les fichiers d’une instance en production, utiliser le compte de déploiement et les procédures du README.
+La production utilise PHP 8.2+, Apache/PHP-FPM et MySQL ou MariaDB. SQLite est prévu pour la recette locale. Utiliser public/ comme racine web. Garder les modifications de schéma rejouables et les écritures d’état transactionnelles. Le cookie de connexion utilise HttpOnly et SameSite=Strict, ainsi que Secure et le préfixe __Host- pour une instance HTTPS. Les tentatives de connexion sont limitées avec une clé dérivée de l’adresse réseau pour cet usage administratif. Pour modifier les fichiers d’une instance en production, utiliser le compte de déploiement et les procédures du README.
 
 | Route | Accès et rôle |
 | --- | --- |

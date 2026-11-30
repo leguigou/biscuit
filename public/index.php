@@ -40,14 +40,11 @@ function requestBody(): array
     return $value;
 }
 
-function adminSession(bool $secure): void
+/** Cookie de connexion : jeton aléatoire, HttpOnly, SameSite=Strict, Secure en HTTPS. $expires = 1 l’efface. */
+function sessionCookie(bool $secure, string $value, int $expires): void
 {
-    ini_set('session.use_strict_mode', '1');
-    ini_set('session.use_only_cookies', '1');
-    ini_set('session.gc_maxlifetime', '28800');
-    session_name($secure ? '__Host-biscuit-admin' : 'biscuit-admin');
-    session_set_cookie_params(['path' => '/', 'lifetime' => 28800, 'secure' => $secure, 'httponly' => true, 'samesite' => 'Strict']);
-    session_start();
+    setcookie($secure ? '__Host-biscuit-admin' : 'biscuit-admin', $value,
+        ['expires' => $expires, 'path' => '/', 'secure' => $secure, 'httponly' => true, 'samesite' => 'Strict']);
 }
 
 function attachment(string $filename): array
@@ -184,27 +181,25 @@ try {
         if ($status !== 200) {
             throw new HttpError($status, $status === 429 ? 'Réessayez dans quelques minutes.' : 'Mot de passe incorrect.');
         }
-        adminSession($secure);
-        session_regenerate_id(true);
-        $_SESSION['expires'] = time() + 28800;
-        session_write_close();
-        reply(['ok' => true]);
+        // Connexion persistante enregistrée en base (seule l’empreinte du jeton est stockée).
+        $token = bin2hex(random_bytes(32));
+        $expires = time() + $config->sessionDays() * 86400;
+        $store->createSession(hash('sha256', $token), $expires, $config->passwordTag());
+        sessionCookie($secure, $token, $expires);
+        reply(['ok' => true, 'expires' => gmdate('Y-m-d\TH:i:s\Z', $expires)]);
     }
-    if (!isset($_COOKIE[$secure ? '__Host-biscuit-admin' : 'biscuit-admin'])) {
-        throw new HttpError(401, 'Connectez-vous au back-office.');
-    }
-    adminSession($secure);
-    if (($_SESSION['expires'] ?? 0) < time()) {
-        session_write_close();
+    $token = (string) ($_COOKIE[$secure ? '__Host-biscuit-admin' : 'biscuit-admin'] ?? '');
+    if (!preg_match('/^[a-f0-9]{64}$/D', $token) || !$store->validSession(hash('sha256', $token), $config->passwordTag())) {
+        if ($token !== '') {
+            sessionCookie($secure, '', 1);
+        }
         throw new HttpError(401, 'Connectez-vous au back-office.');
     }
     if ($method === 'POST' && $path === '/api/admin/logout') {
-        $_SESSION = [];
-        session_destroy();
-        setcookie(session_name(), '', ['expires' => 1, 'path' => '/', 'secure' => $secure, 'httponly' => true, 'samesite' => 'Strict']);
+        $store->deleteSession(hash('sha256', $token));
+        sessionCookie($secure, '', 1);
         reply(['ok' => true]);
     }
-    session_write_close();
     if ($method === 'GET' && $path === '/api/admin/state') {
         $store->check();
         reply(['base' => $base, 'demoEnabled' => $demoEnabled && $store->meta('demo_id') !== null, 'languages' => Projects::LANGUAGES,

@@ -40,6 +40,7 @@ Ouvrez .env et définissez au minimum les valeurs suivantes. Pour le mot de pass
 
     APP_URL=https://biscuit.example.org
     ADMIN_PASSWORD=remplacer-par-un-secret-long
+    ADMIN_SESSION_DAYS=30
     DB_DRIVER=mysql
     DB_HOST=127.0.0.1
     DB_PORT=3306
@@ -65,7 +66,7 @@ Préparez un hôte HTTPS avec votre nom de domaine et votre certificat. Copiez l
 
 Depuis la version 0.3.0, chaque projet, publication et preuve est stocké dans sa propre ligne de base (tables biscuit_projects, biscuit_revisions, biscuit_audits). Sur une instance 0.2.x, install migre automatiquement l’ancien état et le laisse intact dans biscuit_state comme sauvegarde. Sauvegardez la base avant cette mise à jour.
 
-Ouvrez APP_URL et connectez-vous avec ADMIN_PASSWORD. Une installation neuve sans mode de démonstration vous invite à créer votre premier projet. Indiquez ses origines autorisées, son responsable, sa politique de confidentialité et le contact public du DPO si applicable.
+Ouvrez APP_URL et connectez-vous avec ADMIN_PASSWORD. La connexion reste active ADMIN_SESSION_DAYS jours (30 par défaut, de 1 à 90) sur ce navigateur. « Se déconnecter » la révoque immédiatement. Changer ADMIN_PASSWORD déconnecte tous les appareils, ce qui est utile en cas de perte d’un poste. Une installation neuve sans mode de démonstration vous invite à créer votre premier projet. Indiquez ses origines autorisées, son responsable, sa politique de confidentialité et le contact public du DPO si applicable.
 
 ## Essai local
 
