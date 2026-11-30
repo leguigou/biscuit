@@ -369,6 +369,8 @@
         if (hex(appearance[key + suffix])) ui.style.setProperty('--' + variable + '-' + theme, appearance[key + suffix]);
       }
     }
+    // Option : couleur du texte de « Tout accepter » au survol seulement (au repos, les boutons restent identiques).
+    if (hex(appearance.acceptHover)) ui.style.setProperty('--accept-hover', appearance.acceptHover);
     for (const key of ['radius', 'padding', 'panelRadius', 'width', 'logoHeight']) {
       if (Number.isInteger(appearance[key])) ui.style.setProperty('--' + key, appearance[key] + 'px');
     }

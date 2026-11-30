@@ -244,7 +244,7 @@ final class Projects
     private static function appearance(array $input): array
     {
         $result = [];
-        foreach (['light', 'dark', 'bgLight', 'textLight', 'accentLight', 'bgDark', 'textDark', 'accentDark', 'buttonTextLight', 'buttonTextDark'] as $key) {
+        foreach (['light', 'dark', 'bgLight', 'textLight', 'accentLight', 'bgDark', 'textDark', 'accentDark', 'buttonTextLight', 'buttonTextDark', 'acceptHover'] as $key) {
             $value = self::str($input[$key] ?? '', 7);
             if ($value !== '') {
                 if (!preg_match('/^#[a-f0-9]{6}$/iD', $value)) {
