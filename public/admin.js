@@ -54,7 +54,7 @@ const groups = [
   ['Déploiement', ['integration', 'history']], ['Suivi', ['analytics', 'audits']], ['Système', ['updates']]
 ];
 const number = new Intl.NumberFormat('fr-FR');
-const preferenceSnippet = '<button type="button" data-biscuit-preferences>Gérer mes cookies</button>';
+const preferenceSnippet = '<a href="#biscuit-preferences">Gérer mes cookies</a>';
 const embedSnippet = p => '<script defer src="' + state.base + '/biscuit.js" data-project="' + p.token + '"></script>';
 const closedGroups = new Set();
 let state;
@@ -114,7 +114,14 @@ const action = (label, id, className = 'btn', iconName = '') => '<button type="b
 const link = (label, url, className = 'btn', iconName = 'external') => '<a class="' + className + '" href="' + esc(url) + '" target="_blank" rel="noopener">' + (iconName ? icon(iconName) : '') + '<span>' + esc(label) + '</span></a>';
 const callout = (title, items, footer = '', tone = '') => '<section class="callout ' + tone + '"><h2>' + icon('info') + esc(title) + '</h2><ol>' + items.map(([strong, text]) =>
   '<li><strong>' + esc(strong) + '</strong> ' + esc(text) + '</li>').join('') + '</ol>' + (footer ? '<p>' + esc(footer) + '</p>' : '') + '</section>';
-const brand = () => '<div class="brand"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span><div><strong>Bis<span>cuit</span></strong><small>Gestion du consentement</small></div></div>';
+/* Logo : biscuit croqué menthe avec pépites marine, en SVG (aucune ressource externe). */
+const logo = '<svg class="mark" viewBox="0 0 40 40" aria-hidden="true" focusable="false"><defs><linearGradient id="biscuit-dough" x1="0" y1="0" x2="1" y2="1">' +
+  '<stop offset="0" stop-color="#d4fff0"/><stop offset="1" stop-color="#6fd8c0"/></linearGradient><mask id="biscuit-bite"><rect width="40" height="40" fill="#fff"/>' +
+  '<circle cx="34" cy="6.5" r="6.5" fill="#000"/><circle cx="38.5" cy="14.5" r="4.5" fill="#000"/><circle cx="28" cy="3" r="3.2" fill="#000"/></mask></defs>' +
+  '<g mask="url(#biscuit-bite)"><circle cx="20" cy="20.5" r="17.5" fill="url(#biscuit-dough)"/><circle cx="20" cy="20.5" r="14.2" fill="none" stroke="#ffffff" stroke-opacity=".35" stroke-width="1" stroke-dasharray="1.5 3"/></g>' +
+  '<g fill="#202342"><path d="M11 13.2c1-.9 2.7-.6 3.2.6.5 1.3-.6 2.6-2 2.5-1.5-.1-2.2-2-1.2-3.1Z"/><path d="M21.4 19.8c.9-1.1 2.8-.9 3.3.4.5 1.2-.4 2.5-1.8 2.5-1.6 0-2.4-1.7-1.5-2.9Z"/>' +
+  '<path d="M12.3 25.6c.8-.8 2.3-.5 2.6.6.3 1.1-.6 2.1-1.8 1.9-1.2-.2-1.7-1.7-.8-2.5Z"/><circle cx="24.6" cy="30.2" r="1.5"/><circle cx="19.2" cy="11.2" r="1.2"/><circle cx="30.4" cy="23.6" r="1.3"/></g></svg>';
+const brand = () => '<div class="brand">' + logo + '<div><strong>Biscuit</strong><small>Gestion du consentement</small></div></div>';
 const errorBox = () => '<p class="form-error" role="alert" hidden></p>';
 document.documentElement.dataset.theme = readTheme();
 
@@ -331,7 +338,7 @@ function home(p, latest) {
     saveBar() + '</form></section></div>';
 }
 const appearanceKeys = ['light', 'dark', 'bgLight', 'textLight', 'accentLight', 'bgDark', 'textDark', 'accentDark', 'side', 'label', 'layout', 'font',
-  'reopenMode', 'reopenStyle', 'logo', 'legacyOpen'];
+  'reopenMode', 'reopenStyle', 'logo'];
 const appearanceNumbers = ['radius', 'padding', 'panelRadius', 'width'];
 function readAppearance(form) {
   const data = new FormData(form);
@@ -362,12 +369,10 @@ function appearance(p) {
     '<h3>Bouton de réouverture</h3>' +
     radioCards('Affichage du bouton', 'reopenMode', [['always', 'Toujours visible', 'Après la fermeture de la fenêtre.'],
       ['until-choice', 'Tant qu’aucun choix', 'Masqué dès que le choix est enregistré.'], ['never', 'Jamais', 'Uniquement via votre lien de pied de page.']], style.reopenMode || 'always', 'three') +
-    '<p class="note warn">' + icon('info') + 'Si le bouton est masqué, un lien « Gérer mes cookies » doit rester présent sur toutes les pages : le retrait du consentement doit être aussi simple que son recueil.</p>' +
+    '<p class="note warn">' + icon('info') + 'Si le bouton est masqué, un lien « Gérer mes cookies » pointant vers <code>#biscuit-preferences</code> doit rester présent sur toutes les pages : le retrait du consentement doit être aussi simple que son recueil.</p>' +
     radioCards('Forme du bouton', 'reopenStyle', [['label', 'Texte', 'Affiche le libellé.'], ['icon', 'Pastille ronde', 'Icône cookie, libellé lu par les lecteurs d’écran.']], style.reopenStyle || 'label', 'two') +
     field('Libellé', 'label', style.label, 'maxlength="60" placeholder="Gérer mes cookies"') +
     '<div class="form-grid">' + range('Arrondi du bouton', 'radius', style.radius, 0, 28, 11) + range('Marge intérieure verticale', 'padding', style.padding, 10, 24, 10) + '</div>' +
-    field('Fonction de réouverture existante', 'legacyOpen', style.legacyOpen, 'maxlength="60" pattern="[A-Za-z_$][A-Za-z0-9_$]*" placeholder="openAxeptioCookies"',
-      'Facultatif. Garde fonctionnels vos liens actuels, par ex. href="javascript:openAxeptioCookies()". Ignoré si la fonction existe déjà sur la page.') +
     saveBar('Enregistrer l’apparence') + '</form></section></div>';
 }
 function integration(p, latest) {
@@ -382,8 +387,8 @@ function integration(p, latest) {
       '<button class="tab" type="button" data-mode="' + key + '" aria-pressed="' + (key === integrationMode) + '">' + label + '</button>').join('') + '</div>' +
     '<div class="home-grid"><section class="card"><h2>' + icon('integration') + 'Installer avec ' + modes[integrationMode] + '</h2><ol class="steps">' +
     steps[integrationMode].map(step => '<li>' + esc(step) + '</li>').join('') + '</ol><pre>' + esc(embedSnippet(p)) +
-    '</pre>' + action('Copier le script', 'copy-embed', 'btn', 'copy') + '<h3>Ajouter un bouton dans le pied de page</h3><pre>' +
-    esc(preferenceSnippet) + '</pre>' + action('Copier le bouton', 'copy-preferences', 'btn', 'copy') + '</section>' +
+    '</pre>' + action('Copier le script', 'copy-embed', 'btn', 'copy') + '<h3>Ajouter un lien dans le pied de page</h3><p>Rouvre la fenêtre de consentement, y compris depuis une autre page (ex. /mentions-legales#biscuit-preferences). Un bouton doté de l’attribut data-biscuit-preferences fonctionne aussi.</p><pre>' +
+    esc(preferenceSnippet) + '</pre>' + action('Copier le lien', 'copy-preferences', 'btn', 'copy') + '</section>' +
     '<section class="card"><h2>' + icon('layers') + 'Configuration du projet</h2><p>' +
     (latest ? 'Dernière publication · Version ' + latest.number : 'Première publication requise pour servir la bannière.') +
     '</p><div class="copyrow"><code>' + esc(p.token) + '</code>' + action('Copier', 'copy-token', 'btn small ghost', 'copy') +

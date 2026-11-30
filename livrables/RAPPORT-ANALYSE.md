@@ -1,6 +1,6 @@
 # Biscuit : analyse RGPD, code, déploiement et refonte
 
-Projet analysé : `leguigou/biscuit` v0.2.1 (commit `bac4dc2`). Modifications : branche locale `refonte-design-rgpd`, fichier `biscuit-refonte.patch`.
+Projet analysé : `leguigou/biscuit` v0.2.1 (commit `bac4dc2`). Modifications : branche `refonte-design-rgpd` sur GitHub.
 
 > Ce rapport est une **analyse technique**. Il ne remplace pas l'avis du DPO ni du service juridique. Ils doivent valider la qualification des traceurs, les textes de la bannière et les durées de conservation avant la mise en production.
 
@@ -64,9 +64,9 @@ Le code est propre, sans dépendance externe et bien sécurisé. Écritures prot
 2. Créer la base et le compte SQL dédié, puis `.env` avec `APP_URL` en HTTPS et un mot de passe administrateur aléatoire d'au moins 24 caractères. Le fichier `.env` ne doit pas être accessible en écriture par le serveur web.
 3. `php bin/console install` puis `php bin/console check`, et `curl https://…/health`.
 4. Créer un projet **Test** (origine de préproduction), puis déclarer les services : GA4, pixels, YouTube, etc.
-5. Configurer **Apparence** (disposition « Barre de trois boutons », couleurs, logo, « Tant qu'aucun choix », fonction `openAxeptioCookies`) et **Bannière** (textes). Puis **Publier**.
+5. Configurer **Apparence** (disposition « Barre de trois boutons », couleurs, logo, « Tant qu'aucun choix ») et **Bannière** (textes). Puis **Publier**.
 6. Recette dans une fenêtre de navigation privée : premier affichage, refus, choix partiel, acceptation, retrait via le lien du pied de page. Contrôler l'onglet Réseau et les cookies, et archiver le tout dans « Preuves et audits ».
-7. Migration : **retirer le script Axeptio**, puis insérer celui de Biscuit. Tous les visiteurs reverront la bannière une fois, ce qui est normal. Recommandé : ajouter les cookies `axeptio_*` dans « Traceurs à effacer ».
+7. Migration : **retirer le script Axeptio**, insérer celui de Biscuit et remplacer le lien du pied de page par `<a href="#biscuit-preferences">Gérer mes cookies</a>`. Tous les visiteurs reverront la bannière une fois, ce qui est normal. Recommandé : ajouter les cookies `axeptio_*` dans « Traceurs à effacer ».
 8. Créer le projet **Production** et reprendre la même recette.
 
 > Rappel : tester d'abord hors production, et prévoir une sauvegarde de la base avant chaque mise à jour.
@@ -92,8 +92,8 @@ Le code est propre, sans dépendance externe et bien sécurisé. Écritures prot
 **Bouton de réouverture :**
 - Modes : toujours / **tant qu'aucun choix** (votre fonctionnement actuel) / jamais. Forme texte ou pastille ronde.
 
-**Compatibilité avec votre lien actuel :**
-- Indiquez `openAxeptioCookies` dans Apparence. Le lien `<a href="javascript:openAxeptioCookies()">Gérer mes cookies</a>` fonctionne alors sans modification ✅ (testé).
-- Recommandé à terme : `<a href="#biscuit-preferences">Gérer mes cookies</a>`. Ce lien ne génère pas d'erreur si on clique avant le chargement de la bannière.
+**Lien du pied de page :**
+- Utiliser `<a href="#biscuit-preferences">Gérer mes cookies</a>`. Aucun lien `javascript:` n'est utilisé.
+- Le lien ouvre la fenêtre au clic. Il fonctionne aussi s'il est cliqué avant la fin du chargement, ou depuis une autre page (ex. `/mentions-legales#biscuit-preferences`). L'ancre est ensuite retirée de l'adresse ✅ (testé).
 
 *Ce rapport est un document de travail : relecture humaine requise avant diffusion.*
