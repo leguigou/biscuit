@@ -1,7 +1,7 @@
 import { html } from '../html.js';
 import { icon } from '../icons.js';
 import { app, project, rerender, saveDraft } from '../store.js';
-import { action, area, callout, checkbox, field, flash, heading, link, modal, note, radioCards, saveBar, toggle, withForm } from '../ui.js';
+import { action, area, callout, checkbox, field, flash, heading, link, modal, note, radioCards, richArea, saveBar, toggle, withForm } from '../ui.js';
 
 export const title = 'Bannière';
 const textFields = [
@@ -16,7 +16,7 @@ const names = () => app.data.languages;
 
 function textInputs(values, placeholders = {}) {
   const input = ([key, label, max]) => long.includes(key)
-    ? area(label, key, values[key], { maxlength: max, rows: key === 'message' ? 6 : 3, placeholder: placeholders[key] })
+    ? richArea(label, key, values[key], { maxlength: max, rows: key === 'message' ? 6 : 3, placeholder: placeholders[key] }, key === 'message' ? 'Laissez vide pour le texte automatique (responsable et finalités). Séparez les paragraphes par une ligne vide.' : '')
     : field(label, key, values[key], { maxlength: max, placeholder: placeholders[key] });
   return html`${input(textFields[0])}${input(textFields[1])}${input(textFields[2])}
     <h3>Libellés des boutons et liens</h3><div class="form-grid">${textFields.slice(3, 10).map(input)}</div>
@@ -53,7 +53,7 @@ export function view(p) {
       ['Durée :', 'le choix (accord ou refus) est conservé six mois puis redemandé.']
     ], 'Ces garanties techniques ne remplacent pas l’analyse juridique : la qualification des traceurs et les textes restent sous la responsabilité de l’exploitant.')}
     ${tabs}
-    <div class="banner-grid"><section class="card frame-card"><iframe title="Aperçu interactif de la bannière" src="${'/preview?project=' + p.id + '&embedded=1&lang=' + current}"></iframe></section>
+    <div class="banner-grid sticky-preview"><section class="card frame-card"><iframe title="Aperçu interactif de la bannière" src="${'/preview?project=' + p.id + '&embedded=1&lang=' + current}"></iframe></section>
     <section class="card"><h2>${icon('banner')}${primary ? 'Textes et thème' : 'Traduction · ' + (names()[current] || current)}</h2><form id="banner-form" data-lang="${current}">${form}${saveBar('Enregistrer et actualiser l’aperçu')}</form></section></div>
     <section class="card purpose-list"><div class="section-heading"><h2>${icon('layers')}Finalités facultatives</h2>${action('Ajouter une finalité', 'new-purpose', 'btn', 'plus')}</div>
     ${p.draft.purposes.map(purpose => html`<div class="purpose-row"><div><strong>${purpose.name}${purpose.byService ? html` <span class="pill">Choix par partenaire</span>` : ''}</strong><p>${purpose.description}</p></div>
@@ -85,7 +85,7 @@ function purposeEditor(id) {
   const deletable = old && !draft.services.some(s => s.purpose === old.id) && !Object.values(draft.google).includes(old.id);
   modal(old ? 'Modifier la finalité' : 'Ajouter une finalité', html`
     ${field('Nom', 'name', old?.name, { required: true, maxlength: 100 })}
-    ${area('Description pour les visiteurs', 'description', old?.description, { required: true, maxlength: 600, rows: 3 })}
+    ${richArea('Description pour les visiteurs', 'description', old?.description, { required: true, maxlength: 600, rows: 3 })}
     ${toggle('byService', 'Choix par partenaire', 'Le visiteur peut autoriser chaque partenaire de cette finalité séparément.', old?.byService)}
     ${old ? '' : field('Identifiant pour l’intégration', 'id', '', { required: true, maxlength: 60, pattern: '[a-z0-9\\-]+', placeholder: 'publicite-contextuelle' }, 'Minuscules, chiffres et tirets.')}
     ${deletable ? checkbox('remove', 'Supprimer cette finalité', false, 'danger') : ''}`,
