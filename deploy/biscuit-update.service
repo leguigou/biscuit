@@ -1,0 +1,12 @@
+[Unit]
+Description=Biscuit - installer une publication GitHub en attente
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=biscuit-deploy
+WorkingDirectory=/srv/biscuit
+ExecStart=/usr/bin/php /srv/biscuit/bin/console update:work
+NoNewPrivileges=true
+PrivateTmp=true
+TimeoutStartSec=3min

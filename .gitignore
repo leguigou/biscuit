@@ -1,0 +1,4 @@
+.biscuit-data/
+.env
+/var/*
+!/var/.gitkeep

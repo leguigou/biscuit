@@ -1,0 +1,17 @@
+const params = new URL(location.href).searchParams;
+const id = params.get('project');
+document.documentElement.dataset.theme = localStorage.getItem('biscuit.admin.theme') === 'light' ? 'light' : 'dark';
+if (params.has('embedded')) document.body.classList.add('embedded');
+if (/^[a-f\d]{24}$/.test(id || '')) {
+  const js = document.createElement('script');
+  js.src = '/biscuit-preview.js';
+  js.dataset.project = id;
+  js.dataset.preview = '/api/admin/projects/' + id + '/draft';
+  document.head.append(js);
+  js.addEventListener('load', async () => {
+    const state = await window.BiscuitConsent?.ready;
+    if (!Object.keys(state || {}).length && !Array.from(document.querySelectorAll('div')).some(el => el.shadowRoot)) {
+      document.querySelector('#preview-error').textContent = 'L’aperçu n’est plus disponible. Vérifiez votre connexion au back-office.';
+    }
+  });
+} else document.querySelector('#preview-error').textContent = 'Choisissez un projet dans le back-office.';

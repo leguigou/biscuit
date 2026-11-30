@@ -1,0 +1,124 @@
+# Biscuit
+
+Biscuit est un gestionnaire de consentement web auto-hébergé. Il permet de gérer plusieurs sites et environnements, publier une bannière, contrôler les services partenaires, conserver des preuves techniques et consulter des statistiques agrégées.
+
+## Prérequis
+
+- PHP 8.2 ou ultérieur, avec PDO MySQL, cURL, mbstring et les sessions PHP.
+- Apache 2.4 avec PHP-FPM et un certificat HTTPS.
+- MySQL 8 ou MariaDB 10.6 ou ultérieur.
+- Git sur le serveur pour l’installation par clonage et les mises à jour intégrées.
+
+L’extranet et la bannière utilisent du JavaScript et du CSS sans framework. Le déploiement ne requiert ni Node.js, ni Composer, ni moteur de recherche.
+
+## Installation sur un serveur
+
+Les chemins et noms de services de l’exemple correspondent à Debian ou Ubuntu. Adaptez le socket PHP-FPM à la version installée. Si Apache, PHP-FPM et la base sont déjà disponibles, passez à la création de la base.
+
+    sudo apt install apache2 php-fpm php-cli php-mysql php-curl php-mbstring mariadb-server git
+    sudo a2enmod proxy proxy_fcgi ssl
+    sudo systemctl enable --now apache2 mariadb
+
+Créez une base dédiée et son compte applicatif dans MySQL ou MariaDB. Utilisez un mot de passe différent de celui du back-office. Le compte SQL ci-dessous correspond à DB_HOST=127.0.0.1.
+
+    CREATE DATABASE biscuit CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+    CREATE USER 'biscuit'@'127.0.0.1' IDENTIFIED BY 'remplacer-ce-mot-de-passe';
+    GRANT SELECT, INSERT, UPDATE, DELETE, CREATE ON biscuit.* TO 'biscuit'@'127.0.0.1';
+
+Clonez le dépôt GitHub dans /srv/biscuit et installez de préférence le tag d’une version stable.
+
+    sudo useradd --system --create-home biscuit-deploy
+    sudo install -d -o biscuit-deploy -g www-data -m 2750 /srv/biscuit
+    sudo -u biscuit-deploy git clone https://github.com/leguigou/biscuit.git /srv/biscuit
+    cd /srv/biscuit
+    sudo -u biscuit-deploy cp .env.example .env
+    sudo chmod 640 .env
+
+Pour une installation depuis une archive, extrayez son contenu dans /srv/biscuit et créez .env à partir de .env.example. Donnez les droits en lecture au groupe du serveur web et l’écriture au compte de déploiement. La mise à jour depuis le back-office nécessite un clone Git.
+
+Ouvrez .env et définissez au minimum les valeurs suivantes. Pour le mot de passe du back-office, utilisez une valeur aléatoire d’au moins 24 caractères. La commande openssl rand -hex 32 permet d’en générer une. Si une valeur contient des espaces ou un point-virgule, entourez-la de guillemets.
+
+    APP_URL=https://biscuit.example.org
+    ADMIN_PASSWORD=remplacer-par-un-secret-long
+    DB_DRIVER=mysql
+    DB_HOST=127.0.0.1
+    DB_PORT=3306
+    DB_NAME=biscuit
+    DB_USER=biscuit
+    DB_PASSWORD=remplacer-ce-mot-de-passe
+    DEMO_ENABLED=false
+    GITHUB_REPOSITORY=leguigou/biscuit
+    UPDATE_ENABLED=false
+
+Le fichier .env est ignoré par Git. Les variables du processus, lorsqu’elles sont présentes, sont prioritaires. Le serveur web doit pouvoir lire ce fichier sans pouvoir le modifier.
+
+    sudo -u biscuit-deploy php bin/console install
+    sudo -u biscuit-deploy php bin/console check
+
+Préparez un hôte HTTPS avec votre nom de domaine et votre certificat. Copiez le modèle [Apache](deploy/apache-vhost.conf) dans /etc/apache2/sites-available/biscuit.conf. Renseignez ServerName, le chemin du certificat et le socket PHP-FPM avant de l’activer. La racine web doit être /srv/biscuit/public. Activez de préférence la redirection HTTP vers HTTPS dans le vhost existant.
+
+    sudo a2ensite biscuit
+    sudo apachectl configtest
+    sudo systemctl reload apache2
+    curl -fsS https://biscuit.example.org/health
+
+Ouvrez APP_URL et connectez-vous avec ADMIN_PASSWORD. Une installation neuve sans mode de démonstration vous invite à créer votre premier projet. Indiquez ses origines autorisées, son responsable, sa politique de confidentialité et le contact public du DPO si applicable.
+
+## Essai local
+
+PHP CLI avec pdo_sqlite, cURL et mbstring suffit pour un essai sur votre machine. Copiez .env.example vers .env, choisissez un mot de passe et mettez APP_URL=http://127.0.0.1:4780 et DB_DRIVER=sqlite. DEMO_ENABLED=true crée une démonstration locale lors de la première initialisation. Le fichier de données de test se trouve dans var/biscuit.sqlite, sauf si SQLITE_PATH a été configuré.
+
+    php bin/console install
+    php -S 127.0.0.1:4780 -t public public/index.php
+
+Pour reprendre un brouillon de l’ancien prototype, la commande install --import accepte son fichier store.json sur une base Biscuit vierge. L’import conserve aussi les archives des publications. Republiez les projets après migration et utilisez l’API JavaScript BiscuitConsent pour les nouvelles intégrations.
+
+## Intégrer une bannière
+
+1. Créez un projet distinct pour chaque environnement. Une origine autorisée inclut le protocole et, si nécessaire, le port.
+2. Dans Services, renseignez les partenaires, leurs finalités, les traceurs et la méthode de chargement. Les services déclarés strictement nécessaires sont présentés à titre informatif.
+3. Déplacez les chargements facultatifs existants vers les règles de consentement du site. Contrôlez notamment le thème, les modules, les iframes et les balises ou fallbacks GTM.
+4. Utilisez Bannière et Apparence pour vérifier le rendu. Une finalité peut proposer des choix par partenaire. Publiez la configuration, puis copiez le script dans l’écran Intégration. Il propose les procédures HTML, Magento et Google Tag Manager.
+5. Vérifiez en navigation vierge la première visite, le refus, les choix partiels, la revisite et le retrait. Reprenez ces scénarios pour les pages pertinentes du site et archivez les résultats dans Preuves et audits.
+
+Ajoutez data-biscuit-preferences à un bouton de pied de page pour rouvrir les préférences. Les intégrations JavaScript peuvent utiliser BiscuitConsent.isAllowed('finalite'), BiscuitConsent.isServiceAllowed('partenaire') et BiscuitConsent.subscribe(callback). L’absence d’autorisation doit bloquer les chargements facultatifs. Les cookies HttpOnly, les traitements serveur et les effets déjà produits par un SDK demandent un traitement propre au site ou au fournisseur.
+
+Les choix visiteurs restent dans le navigateur pendant six mois, avec la date et l’empreinte de la portée publiée. Biscuit conserve les versions de configuration et les preuves techniques en base.
+
+### Google et autres partenaires
+
+Dans Consent Mode v2, associez les quatre signaux à leurs finalités ou à leurs services. Pour une finalité à choix par partenaire, associez la balise Google au service ciblé. Le chargement direct géré par Biscuit attend l’autorisation applicable.
+
+Pour GTM, configurez setDefaultConsentState lors de l’initialisation du consentement, puis updateConsentState avec biscuitConsent lors de biscuit_consent. Configurez aussi les contrôles propres à chaque balise avec biscuitPurposes ou biscuitServices. Vérifiez le conteneur réel avant mise en production. Pour Microsoft UET et Clarity, utilisez une intégration manuelle et la recette spécifique au fournisseur.
+
+## Statistiques et audits
+
+La bannière ne transmet pas d’événements de mesure. L’écran Statistiques importe et exporte des compteurs déjà agrégés par jour et par appareil. Utilisez une ligne globale ou une ventilation par appareil pour une même date. Une ligne du CSV remplace le relevé de même date et de même appareil.
+
+    date;appareil;affichages;acceptations;partiels;refus
+    2026-11-30;mobile;100;35;10;25
+
+Les valeurs admises pour l’appareil sont global, ordinateur, mobile, tablette et autre. Le total des décisions ne peut dépasser le nombre d’affichages.
+
+Dans Preuves et audits, importez une ou plusieurs captures HAR prises avant décision, après refus ou après acceptation. Le navigateur analyse les fichiers puis envoie le résumé par domaine et les compteurs. Les URL complètes, valeurs des cookies et captures brutes restent hors du rapport. L’analyse renseigne les requêtes observées, et le contrôle des signaux de consentement se fait séparément dans le navigateur.
+
+## Mises à jour depuis GitHub
+
+1. Dans .env, utilisez GITHUB_REPOSITORY=leguigou/biscuit. Si vous utilisez votre propre dépôt, renseignez son propriétaire et son nom. Pour un dépôt privé, GITHUB_TOKEN doit avoir un accès en lecture aux publications du dépôt. Configurez séparément l’accès Git du compte biscuit-deploy, par exemple via une clé de déploiement SSH en lecture seule.
+2. Le dépôt Git origin doit correspondre à la valeur renseignée. Gardez un clone de déploiement propre. Une publication officielle utilise un tag tel que v0.3.0 et le fichier VERSION de ce tag contient 0.3.0. L’écran compare la dernière GitHub Release stable à la version installée.
+3. Pour autoriser l’installation depuis le back-office, définissez UPDATE_ENABLED=true. Installez les unités systemd ci-dessous. Le compte PHP peut enregistrer une demande en base. Le compte de déploiement traite cette demande et possède les fichiers Git.
+4. Dans Mises à jour, cliquez sur Vérifier GitHub, puis sur Installer la version lorsqu’une version plus récente est proposée. L’écran indique la mise en file et l’état du traitement.
+
+    sudo install -m 644 deploy/biscuit-update.service /etc/systemd/system/
+    sudo install -m 644 deploy/biscuit-update.timer /etc/systemd/system/
+    sudo systemctl daemon-reload
+    sudo systemctl enable --now biscuit-update.timer
+
+Le service attend une demande, récupère le tag exact, vérifie le fichier VERSION et applique uniquement un avancement Git sans fusion. Il relance l’installation idempotente du schéma puis indique le résultat. Les fichiers .env et var/ sont ignorés par Git. Maintenez opcache.validate_timestamps=1 côté PHP-FPM ou prévoyez son rechargement dans votre procédure de déploiement. Sauvegardez la base avant une mise à jour. Les détails d’un échec sont visibles avec journalctl -u biscuit-update.service.
+
+## Références
+
+- [CNIL – Recommandation consolidée sur les cookies et autres traceurs](https://www.cnil.fr/sites/default/files/2026-01/recommandation_cookies_consolidee.pdf)
+- [Google – Consent Mode pour les sites web](https://developers.google.com/tag-platform/security/guides/consent)
+- [Google – API de consentement GTM](https://developers.google.com/tag-platform/tag-manager/templates/consent-apis)
+- [Microsoft – API de consentement Clarity](https://learn.microsoft.com/en-gb/clarity/setup-and-installation/clarity-consent-api-v2)

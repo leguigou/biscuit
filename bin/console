@@ -1,0 +1,50 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Biscuit;
+
+use RuntimeException;
+use Throwable;
+
+require __DIR__ . '/../src/bootstrap.php';
+
+try {
+    if (!in_array($argv[1] ?? '', ['install', 'check', 'update:work'], true)) {
+        fwrite(STDOUT, "php bin/console install [--import /chemin/store.json]\nphp bin/console check\nphp bin/console update:work\n");
+        exit(0);
+    }
+    $config = new Config();
+    $config->password();
+    $config->url();
+    $store = new Store($config);
+    $command = $argv[1];
+    if ($command === 'install') {
+        $import = ($argv[2] ?? '') === '--import';
+        if ($import) {
+            $path = $argv[3] ?? '';
+            $data = $path !== '' && is_readable($path) ? file_get_contents($path) : false;
+            $initial = $data === false ? null : json_decode($data, true, 512, JSON_THROW_ON_ERROR);
+            if (!is_array($initial) || !isset($initial['projects']) || !array_is_list($initial['projects'])) {
+                throw new RuntimeException('Sauvegarde JSON illisible ou invalide.');
+            }
+            $initial['demoId'] ??= null;
+        } else {
+            $initial = Projects::initial($config);
+        }
+        $created = $store->install($initial);
+        if ($import && !$created) {
+            throw new RuntimeException('L’import initial nécessite une base sans état Biscuit.');
+        }
+        fwrite(STDOUT, 'Schéma Biscuit installé. ' . ($created ? 'Instance initialisée.' : 'Données existantes conservées.') . PHP_EOL);
+    } elseif ($command === 'check') {
+        $store->read();
+        fwrite(STDOUT, 'Biscuit ' . Updates::version() . ' · PHP ' . PHP_VERSION . ' · Base accessible.' . PHP_EOL);
+    } else {
+        (new Updates($config, $store))->work();
+    }
+} catch (Throwable $error) {
+    $message = $error instanceof \PDOException ? 'Connexion ou opération SQL impossible. Vérifiez le fichier .env et les droits de la base.' : $error->getMessage();
+    fwrite(STDERR, $message . PHP_EOL);
+    exit(1);
+}

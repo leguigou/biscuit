@@ -1,0 +1,10 @@
+[Unit]
+Description=Biscuit - traiter les mises à jour demandées dans le back-office
+
+[Timer]
+OnBootSec=1min
+OnUnitInactiveSec=1min
+Unit=biscuit-update.service
+
+[Install]
+WantedBy=timers.target
