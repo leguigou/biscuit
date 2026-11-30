@@ -13,6 +13,7 @@
   let config;
   let choice;
   let googleStarted = false;
+  let consentStarted = false;
   let gtagLoader;
   let open = () => {};
   let currentState = {};
@@ -74,10 +75,19 @@
   function gtag() {
     layer().push(arguments);
   }
+  function googleManaged() {
+    return signals.some(flag => config.google?.[flag]) || config.services.some(s => s.kind === 'google' || s.kind === 'gtm');
+  }
+  function consentDefaults() {
+    // Signaux Google à « denied » avant toute balise, même si la balise est chargée par le site ou par GTM.
+    if (consentStarted) return;
+    consentStarted = true;
+    gtag('consent', 'default', Object.fromEntries(signals.map(flag => [flag, 'denied'])));
+  }
   function startGoogle() {
     if (googleStarted) return;
     googleStarted = true;
-    gtag('consent', 'default', Object.fromEntries(signals.map(flag => [flag, 'denied'])));
+    consentDefaults();
     gtag('consent', 'update', flagState());
     gtag('js', new Date());
   }
@@ -163,7 +173,10 @@
     currentState = Object.fromEntries(nextPurposes);
     if (preview) { announce(); return; }
     const withdrawn = config.services.filter(s => previous[serviceKey(s)] === true && !serviceAllowed(serviceKey(s)));
-    if (googleStarted) gtag('consent', 'update', flagState());
+    if (googleManaged()) {
+      consentDefaults();
+      gtag('consent', 'update', flagState());
+    }
     if (config.services.some(s => s.kind === 'gtm' && (serviceAllowed(serviceKey(s)) || loadedScripts.has(s.id)))) {
       layer().push({ biscuitConsent: flagState(), biscuitPurposes: readState(), biscuitServices: readServices(), event: 'biscuit_consent' });
     }
@@ -249,51 +262,98 @@
     master.checked = checked === serviceInputs.length;
     master.indeterminate = checked > 0 && !master.checked;
   }
-  function applyAppearance(ui) {
+  function textColor(color) {
+    const [r, g, b] = color.slice(1).match(/../g).map(channel => {
+      const value = parseInt(channel, 16) / 255;
+      return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.179 ? '#000' : '#fff';
+  }
+  function applyAppearance(ui, logo) {
     const appearance = config.appearance || {};
+    const hex = value => /^#[a-f\d]{6}$/i.test(value || '');
     ui.dataset.side = appearance.side || 'right';
+    ui.dataset.layout = appearance.layout || 'stacked';
+    ui.dataset.icon = appearance.reopenStyle === 'icon' ? 'true' : 'false';
+    ui.removeAttribute('style');
     for (const theme of ['light', 'dark']) {
+      const suffix = theme === 'light' ? 'Light' : 'Dark';
       const color = appearance[theme];
-      if (!/^#[a-f\d]{6}$/i.test(color || '')) continue;
-      const [r, g, b] = color.slice(1).match(/../g).map(channel => {
-        const value = parseInt(channel, 16) / 255;
-        return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
-      });
-      const light = 0.2126 * r + 0.7152 * g + 0.0722 * b;
-      ui.style.setProperty('--button-' + theme, color);
-      ui.style.setProperty('--text-' + theme, light > 0.179 ? '#000' : '#fff');
+      if (hex(color)) {
+        ui.style.setProperty('--button-' + theme, color);
+        ui.style.setProperty('--text-' + theme, textColor(color));
+      }
+      for (const [key, variable] of [['bg', 'bg'], ['text', 'fg'], ['accent', 'accent']]) {
+        if (hex(appearance[key + suffix])) ui.style.setProperty('--' + variable + '-' + theme, appearance[key + suffix]);
+      }
     }
-    for (const key of ['radius', 'padding']) {
-      if (Number.isInteger(appearance[key])) ui.style.setProperty('--reopen-' + key, appearance[key] + 'px');
+    for (const key of ['radius', 'padding', 'panelRadius', 'width']) {
+      if (Number.isInteger(appearance[key])) ui.style.setProperty('--' + key, appearance[key] + 'px');
+    }
+    if (appearance.font === 'site') ui.style.setProperty('--font', getComputedStyle(document.body).fontFamily);
+    if (appearance.font === 'serif') ui.style.setProperty('--font', 'Georgia,Cambria,"Times New Roman",serif');
+    if (logo) {
+      logo.hidden = !appearance.logo;
+      if (appearance.logo) logo.src = appearance.logo;
     }
   }
+  function cookieIcon() {
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.setAttribute('class', 'cookie');
+    for (const [tag, attrs] of [['path', { d: 'M12 3a9 9 0 1 0 9 9 3 3 0 0 1-3.5-3A3 3 0 0 1 14 5.5 2.5 2.5 0 0 1 12 3Z' }],
+      ['circle', { cx: '8.5', cy: '10', r: '1.1' }], ['circle', { cx: '10', cy: '15.5', r: '1.1' }], ['circle', { cx: '15.5', cy: '14.5', r: '1.1' }]]) {
+      const shape = document.createElementNS(ns, tag);
+      for (const [name, value] of Object.entries(attrs)) shape.setAttribute(name, value);
+      svg.append(shape);
+    }
+    return svg;
+  }
+  function paragraphs(text) {
+    return String(text).split(/\n\s*\n/).map(part => part.trim()).filter(Boolean).map(part => node('p', part));
+  }
   function render() {
+    const texts = config.banner || {};
     const container = node('div');
+    container.id = 'biscuit-consent';
     const shadow = container.attachShadow({ mode: 'open' });
     const style = node('link');
     style.rel = 'stylesheet';
     style.href = preview ? base + '/biscuit.css' : base + '/embed/' + token + '/style.css';
     const ui = node('div', '', 'bc');
     ui.dataset.theme = config.theme;
-    applyAppearance(ui);
     ui.hidden = true;
     style.addEventListener('load', () => { ui.hidden = false; }, { once: true });
     shadow.append(style, ui);
     const panel = node('section', '', 'panel');
     panel.setAttribute('aria-labelledby', 'biscuit-title');
     panel.id = 'biscuit-panel';
-    const title = node('h2', config.banner?.title || 'Vos choix de confidentialité');
+    const header = node('div', '', 'head');
+    const title = node('h2', texts.title || 'Vos choix de confidentialité');
     title.id = 'biscuit-title';
+    const logo = node('img', '', 'logo');
+    logo.alt = '';
+    logo.referrerPolicy = 'no-referrer';
+    logo.decoding = 'async';
+    logo.addEventListener('error', () => { logo.hidden = true; });
+    header.append(title, logo);
+    applyAppearance(ui, logo);
     const purposes = config.purposes.map(p => p.name.toLocaleLowerCase('fr')).join(', ');
-    const intro = node('p', config.controller + ' utilise des traceurs pour faire fonctionner le site.' +
-      (purposes ? ' Finalités facultatives : ' + purposes + '.' : ''));
-    const details = node('p', config.banner?.intro || 'Vos choix sont conservés pendant six mois. Vous pouvez les modifier à tout moment.');
+    const body = node('div', '', 'body');
+    if (texts.message) body.append(...paragraphs(texts.message));
+    else body.append(node('p', config.controller + ' utilise des traceurs pour faire fonctionner le site.' +
+      (purposes ? ' Avec votre accord, ils servent aussi aux finalités suivantes : ' + purposes + '.' : '') +
+      ' Vous pouvez accepter, refuser ou personnaliser vos choix ; refuser n’empêche pas d’utiliser le site.'));
+    body.append(...paragraphs(texts.intro || 'Vos choix sont conservés pendant six mois. Vous pouvez les modifier à tout moment.'));
     const choices = node('div', '', 'choices');
     const necessary = node('div', '', 'purpose');
-    necessary.append(node('strong', config.banner?.necessaryTitle || 'Fonctionnement du site'));
-    if (config.banner?.necessarySubtitle) necessary.append(node('p', config.banner.necessarySubtitle));
-    necessary.append(node('p', config.banner?.necessary ||
-      'Toujours actif. Mémorise votre choix et permet les fonctions indispensables du site.'));
+    const necessaryHead = node('div', '', 'purpose-head');
+    necessaryHead.append(node('strong', texts.necessaryTitle || 'Fonctionnement du site'), node('span', 'Toujours actif', 'always'));
+    necessary.append(necessaryHead);
+    if (texts.necessarySubtitle) necessary.append(node('p', texts.necessarySubtitle));
+    necessary.append(node('p', texts.necessary || 'Mémorise votre choix et permet les fonctions indispensables du site.'));
     const essential = config.services.filter(s => s.purpose === 'necessary');
     if (essential.length) {
       const list = node('ul');
@@ -306,14 +366,22 @@
     }
     choices.append(necessary);
     const inputs = new Map();
-    for (const purpose of config.purposes) {
-      const item = node('div', '', 'purpose');
-      const label = node('label');
+    // Interrupteur accessible : case native avec role="switch", décochée par défaut.
+    const switchControl = (text, className) => {
+      const label = node('label', '', className);
       const input = node('input');
       input.type = 'checkbox';
+      input.setAttribute('role', 'switch');
+      const track = node('span', '', 'switch');
+      track.setAttribute('aria-hidden', 'true');
+      label.append(node(className === 'purpose-head' ? 'strong' : 'span', text), input, track);
+      return { label, input };
+    };
+    for (const purpose of config.purposes) {
+      const item = node('div', '', 'purpose');
+      const { label, input } = switchControl(purpose.name, 'purpose-head');
       const serviceInputs = [];
       inputs.set(purpose.id, { input, serviceInputs });
-      label.append(node('strong', purpose.name), input);
       item.append(label, node('p', purpose.description));
       const services = servicesByPurpose.get(purpose.id);
       if (services.length) {
@@ -322,13 +390,10 @@
           const name = s.name + ' · ' + s.controller;
           const li = node('li');
           if (purpose.byService) {
-            const label = node('label', name);
-            const toggle = node('input');
-            toggle.type = 'checkbox';
-            serviceInputs.push({ key: serviceKey(s), input: toggle });
-            toggle.addEventListener('change', () => syncMaster(input, serviceInputs));
-            label.append(toggle);
-            li.append(label);
+            const control = switchControl(name, 'service');
+            serviceInputs.push({ key: serviceKey(s), input: control.input });
+            control.input.addEventListener('change', () => syncMaster(input, serviceInputs));
+            li.append(control.label);
           } else li.append(name);
           serviceDetails(li, s);
           list.append(li);
@@ -343,26 +408,40 @@
       }
       choices.append(item);
     }
+    const mode = config.appearance?.reopenMode || 'always';
     const actions = node('div', '', 'actions');
-    const save = button('Enregistrer mes choix', () => record(), 'equal save');
-    const close = button('Fermer', () => {
+    const save = button(texts.save || 'Enregistrer mes choix', () => record(), 'equal save');
+    const hide = () => {
       panel.hidden = true;
-      reopen.hidden = false;
-      reopen.setAttribute('aria-expanded', 'false');
-      reopen.focus();
-    }, 'text');
-    const options = button('Personnaliser', () => {
+      syncReopen();
+    };
+    const close = button(texts.close || 'Fermer', () => { hide(); if (!reopen.hidden) reopen.focus(); }, 'text');
+    const options = button(texts.customize || 'Personnaliser', () => {
       choices.hidden = false;
       options.hidden = true;
       save.hidden = false;
       inputs.values().next().value?.input.focus();
-    }, 'text');
-    const reopen = button(config.appearance?.label || 'Gérer mes cookies', () => openPanel(true), 'reopen');
+    }, 'equal customize');
+    const reopenLabel = config.appearance?.label || 'Gérer mes cookies';
+    const reopen = button(config.appearance?.reopenStyle === 'icon' ? '' : reopenLabel, () => {
+      if (!panel.hidden && !choice) hide();
+      else openPanel(true);
+    }, 'reopen');
+    if (config.appearance?.reopenStyle === 'icon') {
+      reopen.append(cookieIcon());
+      reopen.setAttribute('aria-label', reopenLabel);
+      reopen.title = reopenLabel;
+    }
     reopen.setAttribute('aria-controls', panel.id);
+    // Bouton permanent : toujours (après fermeture), seulement tant qu’aucun choix n’existe, ou jamais (lien du site).
+    function syncReopen() {
+      const pending = !choice;
+      reopen.hidden = mode === 'never' || (mode === 'until-choice' ? !pending : !panel.hidden);
+      reopen.setAttribute('aria-expanded', String(!panel.hidden));
+      ui.dataset.stacked = String(!reopen.hidden && !panel.hidden);
+    }
     function openPanel(focus) {
       panel.hidden = false;
-      reopen.hidden = true;
-      reopen.setAttribute('aria-expanded', 'true');
       close.hidden = !choice;
       choices.hidden = !choice;
       save.hidden = !choice;
@@ -372,6 +451,7 @@
         for (const control of serviceInputs) control.input.checked = choice?.services?.[control.key] === true;
         if (serviceInputs.length) syncMaster(input, serviceInputs);
       }
+      syncReopen();
       if (focus) { title.tabIndex = -1; title.focus(); }
     }
     function record(all) {
@@ -383,21 +463,22 @@
       if (!preview) {
         try { localStorage.setItem(storageKey, JSON.stringify(choice)); } catch {}
       }
-      close.click();
+      hide();
+      if (!reopen.hidden) reopen.focus();
       apply();
     }
-    actions.append(button('Tout refuser', () => record(false), 'equal'),
-      button('Tout accepter', () => record(true), 'equal'), options, save);
+    actions.append(button(texts.reject || 'Tout refuser', () => record(false), 'equal reject'), options, save,
+      button(texts.accept || 'Tout accepter', () => record(true), 'equal accept'));
     const links = node('div', '', 'links');
     if (config.policy) {
-      const policy = node('a', 'Politique de confidentialité');
+      const policy = node('a', texts.policyLabel || 'Politique de confidentialité');
       policy.href = config.policy;
       policy.target = '_blank';
       policy.rel = 'noopener noreferrer';
       links.append(policy);
     }
     if (config.dpo) {
-      const contact = node('a', 'Contacter le DPO');
+      const contact = node('a', texts.dpoLabel || 'Contacter le DPO');
       contact.href = 'mailto:' + config.dpo;
       links.append(contact);
     }
@@ -405,22 +486,29 @@
     panel.addEventListener('keydown', event => {
       if (event.key === 'Escape' && choice) close.click();
     });
-    panel.append(title, intro, details, choices, actions, links);
-    window.addEventListener('biscuit:close', () => {
-      panel.hidden = true;
-      reopen.hidden = false;
-      reopen.setAttribute('aria-expanded', 'false');
-    });
+    panel.append(header, body, choices, links, actions);
+    window.addEventListener('biscuit:close', hide);
     ui.append(panel, reopen);
     document.body.append(container);
     open = () => openPanel(true);
     document.addEventListener('click', event => {
-      if (!event.defaultPrevented && event.target.closest?.('[data-biscuit-preferences]')) {
+      if (!event.defaultPrevented && event.target.closest?.('[data-biscuit-preferences], a[href="#biscuit-preferences"]')) {
         event.preventDefault();
         open();
       }
     });
-    if (choice) window.dispatchEvent(new Event('biscuit:close'));
+    // Compatibilité avec un lien existant, par exemple href="javascript:openAxeptioCookies()".
+    const legacy = config.appearance?.legacyOpen;
+    if (legacy && !preview && !(legacy in window)) window[legacy] = () => open();
+    if (preview) {
+      // Aperçu du back-office : application en direct des réglages d’apparence non enregistrés.
+      window.addEventListener('message', event => {
+        if (event.origin !== location.origin || event.data?.type !== 'biscuit-appearance') return;
+        config.appearance = event.data.appearance;
+        applyAppearance(ui, logo);
+      });
+    }
+    if (choice) hide();
     else openPanel(false);
   }
 })();

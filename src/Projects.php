@@ -146,7 +146,7 @@ final class Projects
     private static function appearance(array $input): array
     {
         $result = [];
-        foreach (['light', 'dark'] as $key) {
+        foreach (['light', 'dark', 'bgLight', 'textLight', 'accentLight', 'bgDark', 'textDark', 'accentDark'] as $key) {
             $value = self::str($input[$key] ?? '', 7);
             if ($value !== '') {
                 if (!preg_match('/^#[a-f0-9]{6}$/iD', $value)) {
@@ -161,7 +161,28 @@ final class Projects
         if (($input['side'] ?? '') === 'left') {
             $result['side'] = 'left';
         }
-        foreach (['radius' => [0, 28], 'padding' => [10, 24]] as $key => [$min, $max]) {
+        // Options de présentation : la première valeur de chaque liste est la valeur par défaut, non stockée.
+        foreach (['layout' => ['stacked', 'bar'], 'font' => ['system', 'site', 'serif'], 'reopenMode' => ['always', 'until-choice', 'never'],
+            'reopenStyle' => ['label', 'icon']] as $key => $allowed) {
+            $value = $input[$key] ?? '';
+            if ($value !== '' && $value !== $allowed[0]) {
+                if (!in_array($value, $allowed, true)) {
+                    throw new HttpError(400, 'Option d’apparence invalide.');
+                }
+                $result[$key] = $value;
+            }
+        }
+        if (($logo = self::link($input['logo'] ?? '')) !== '') {
+            $result['logo'] = $logo;
+        }
+        $legacy = self::str($input['legacyOpen'] ?? '', 60);
+        if ($legacy !== '') {
+            if (!preg_match('/^[A-Za-z_$][A-Za-z0-9_$]*$/D', $legacy)) {
+                throw new HttpError(400, 'Nom de fonction de réouverture invalide.');
+            }
+            $result['legacyOpen'] = $legacy;
+        }
+        foreach (['radius' => [0, 28], 'padding' => [10, 24], 'panelRadius' => [0, 28], 'width' => [320, 640]] as $key => [$min, $max]) {
             if (array_key_exists($key, $input)) {
                 if (!is_int($input[$key]) || $input[$key] < $min || $input[$key] > $max) {
                     throw new HttpError(400, 'Dimensions du bouton hors limites.');
@@ -183,7 +204,8 @@ final class Projects
         }
         $theme = in_array($input['theme'] ?? '', ['light', 'dark'], true) ? $input['theme'] : 'auto';
         $banner = [];
-        foreach (['title' => 160, 'intro' => 800, 'necessary' => 800, 'necessaryTitle' => 160, 'necessarySubtitle' => 200] as $field => $limit) {
+        foreach (['title' => 160, 'intro' => 800, 'necessary' => 800, 'necessaryTitle' => 160, 'necessarySubtitle' => 200, 'message' => 1200,
+            'reject' => 40, 'accept' => 40, 'customize' => 40, 'save' => 60, 'close' => 40, 'policyLabel' => 80, 'dpoLabel' => 80] as $field => $limit) {
             $text = self::str($input['banner'][$field] ?? '', $limit);
             if ($text !== '' || in_array($field, ['title', 'intro', 'necessary'], true)) {
                 $banner[$field] = $text;

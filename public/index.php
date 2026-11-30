@@ -99,6 +99,8 @@ try {
     $js = 'text/javascript; charset=utf-8';
     $css = 'text/css; charset=utf-8';
     $public = ['Access-Control-Allow-Origin' => '*', 'Cross-Origin-Resource-Policy' => 'cross-origin'];
+    // Ressources chargées à chaque page des sites clients : cache court pour limiter la charge, une publication se propage en quelques minutes.
+    $cached = $public + ['Cache-Control' => 'public, max-age=300'];
     $csp = "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors ";
     $demoEnabled = $config->enabled('DEMO_ENABLED');
     if ($method === 'GET') {
@@ -121,7 +123,7 @@ try {
             reply(asset($file), 200, $type);
         }
         if ($path === '/biscuit.js') {
-            reply(asset('loader.js'), 200, $js, $public);
+            reply(asset('loader.js'), 200, $js, $cached);
         }
     }
     $store = new Store($config);
@@ -145,10 +147,10 @@ try {
             }
             $revision = end($project['revisions']);
             if ($match[2] === 'style.css') {
-                reply($revision['sources']['biscuit.css'], 200, $css, $public);
+                reply($revision['sources']['biscuit.css'], 200, $css, $cached);
             }
             if ($match[2] === 'runtime.js') {
-                reply($revision['sources']['biscuit.js'], 200, $js, $public);
+                reply($revision['sources']['biscuit.js'], 200, $js, $cached);
             }
             $siteOrigin = $origin ?: (($_SERVER['HTTP_SEC_FETCH_SITE'] ?? '') === 'same-origin' ? $base : '');
             if (!in_array($siteOrigin, $revision['config']['origins'], true)) {
@@ -158,7 +160,7 @@ try {
             unset($view['origins']);
             $view['services'] = Projects::visible($view['services']);
             reply($view + ['scope' => $revision['scope'], 'version' => $revision['number']], 200, 'application/json; charset=utf-8',
-                ['Access-Control-Allow-Origin' => $siteOrigin, 'Vary' => 'Origin']);
+                ['Access-Control-Allow-Origin' => $siteOrigin, 'Vary' => 'Origin', 'Cache-Control' => 'private, max-age=60']);
         }
         throw new HttpError(404, 'Configuration indisponible.');
     }
