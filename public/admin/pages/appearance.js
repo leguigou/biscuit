@@ -1,15 +1,17 @@
 import { html } from '../html.js';
 import { icon } from '../icons.js';
 import { project, rerender, saveDraft } from '../store.js';
-import { action, colorField, field, flash, heading, modal, note, radioCards, range, saveBar, withForm } from '../ui.js';
+import { action, colorField, field, flash, heading, modal, note, radioCards, range, saveBar, toggle, withForm } from '../ui.js';
 
 export const title = 'Apparence';
-const keys = ['light', 'dark', 'bgLight', 'textLight', 'accentLight', 'bgDark', 'textDark', 'accentDark', 'side', 'label', 'layout', 'font', 'reopenMode', 'reopenStyle', 'logo'];
-const numbers = ['radius', 'padding', 'panelRadius', 'width'];
+const keys = ['light', 'dark', 'bgLight', 'textLight', 'accentLight', 'bgDark', 'textDark', 'accentDark', 'side', 'label', 'layout', 'font', 'reopenMode', 'reopenStyle', 'logo',
+  'position', 'logoPosition', 'backdrop'];
+const numbers = ['radius', 'padding', 'panelRadius', 'width', 'logoHeight'];
 function read(form) {
   const data = new FormData(form);
   const result = Object.fromEntries(keys.map(key => [key, String(data.get(key) ?? '').trim()]));
   for (const key of numbers) if (data.get(key) !== null && data.get(key) !== '') result[key] = Number(data.get(key));
+  result.backdrop = data.has('backdrop');
   return result;
 }
 export function view(p) {
@@ -26,12 +28,19 @@ export function view(p) {
       <h3>Mise en page</h3>
       ${radioCards('Disposition des boutons', 'layout', [['stacked', 'Empilée', 'Refuser et accepter côte à côte, personnaliser dessous.'], ['bar', 'Barre de trois boutons', 'Refuser · Personnaliser · Accepter en pied de fenêtre.']], style.layout || 'stacked', 'two')}
       ${radioCards('Police', 'font', [['system', 'Système', 'Police de l’appareil.'], ['site', 'Celle du site', 'Reprend la police de la page.'], ['serif', 'Avec empattements', '']], style.font || 'system', 'three')}
-      ${field('Logo (URL HTTPS)', 'logo', style.logo, { type: 'url', maxlength: 2048, placeholder: 'https://www.exemple.fr/logo.svg' }, 'Hébergez-le de préférence sur votre propre domaine. Laissez vide pour ne pas afficher de logo.')}
+      ${radioCards('Position de la fenêtre', 'position', [['bottom-left', 'En bas à gauche', ''], ['bottom-center', 'En bas au centre', ''], ['bottom-right', 'En bas à droite', ''],
+        ['top-center', 'En haut au centre', ''], ['center', 'Au centre de la page', 'Fenêtre mise en avant.']], style.position || (style.side === 'left' ? 'bottom-left' : 'bottom-right'), 'three positions')}
+      ${toggle('backdrop', 'Assombrir la page derrière la fenêtre centrée', 'La page reste visible ; refuser reste aussi simple qu’accepter.', style.backdrop === true)}
       <div class="form-grid">${range('Largeur de la fenêtre', 'width', style.width, 320, 640, 544)}${range('Arrondi de la fenêtre', 'panelRadius', style.panelRadius, 0, 28, 19)}</div>
-      ${radioCards('Position', 'side', [['right', 'En bas à droite', ''], ['left', 'En bas à gauche', '']], style.side || 'right', 'two')}
+      <h3>Logo</h3>
+      ${field('Logo (URL HTTPS)', 'logo', style.logo, { type: 'url', maxlength: 2048, placeholder: 'https://www.exemple.fr/logo.svg' }, 'Hébergez-le de préférence sur votre propre domaine. Laissez vide pour ne pas afficher de logo.')}
+      ${radioCards('Position du logo', 'logoPosition', [['right', 'À droite du titre', ''], ['left', 'À gauche du titre', ''], ['top', 'Au-dessus du titre', ''],
+        ['top-center', 'Au-dessus, centré', ''], ['bottom', 'Sous le titre', '']], style.logoPosition || 'right', 'three positions')}
+      ${range('Hauteur du logo', 'logoHeight', style.logoHeight, 20, 96, 48)}
       <h3>Bouton de réouverture</h3>
       ${radioCards('Affichage du bouton', 'reopenMode', [['always', 'Toujours visible', 'Après la fermeture de la fenêtre.'], ['until-choice', 'Tant qu’aucun choix', 'Masqué dès que le choix est enregistré.'], ['never', 'Jamais', 'Uniquement via votre lien de pied de page.']], style.reopenMode || 'always', 'three')}
       ${note(html`Si le bouton est masqué, un lien « Gérer mes cookies » pointant vers <code>#biscuit-preferences</code> doit rester présent sur toutes les pages : le retrait du consentement doit être aussi simple que son recueil.`, 'warn')}
+      ${radioCards('Côté du bouton', 'side', [['right', 'À droite', ''], ['left', 'À gauche', '']], style.side || 'right', 'two')}
       ${radioCards('Forme du bouton', 'reopenStyle', [['label', 'Texte', 'Affiche le libellé.'], ['icon', 'Pastille ronde', 'Icône cookie, libellé lu par les lecteurs d’écran.']], style.reopenStyle || 'label', 'two')}
       ${field('Libellé', 'label', style.label, { maxlength: 60, placeholder: 'Gérer mes cookies' })}
       <div class="form-grid">${range('Arrondi du bouton', 'radius', style.radius, 0, 28, 11)}${range('Marge intérieure verticale', 'padding', style.padding, 10, 24, 10)}</div>

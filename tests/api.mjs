@@ -21,7 +21,21 @@ assert.equal(r.status, 200); assert.equal(r.data.ok, true); step('santé /health
 assert.equal((await call('/api/admin/state')).status, 401); step('extranet protégé sans session', true);
 assert.equal((await call('/api/login', 'POST', { password: 'faux' })).status, 401); step('mauvais mot de passe refusé', true);
 assert.equal((await call('/api/login', 'POST', { password }, { Origin: 'https://evil.example' })).status, 403); step('connexion depuis une origine étrangère refusée', true);
-assert.equal((await call('/api/login', 'POST', { password })).status, 200); step('connexion', true);
+r = await call('/api/login', 'POST', { password });
+assert.equal(r.status, 200); step('connexion', true);
+{
+  const header = r.headers.get('set-cookie') || '';
+  const expires = Date.parse(/expires=([^;]+)/i.exec(header)?.[1] || '');
+  const days = (expires - Date.now()) / 86400000;
+  assert.ok(days > 29.9 && days < 30.1, 'cookie de 30 jours (' + days.toFixed(2) + ' j)');
+  assert.match(header, /HttpOnly/i); assert.match(header, /SameSite=Strict/i);
+  assert.match(cookie, /^(__Host-)?biscuit-admin=[a-f0-9]{64}$/);
+  step('cookie de connexion : 30 jours, HttpOnly, SameSite=Strict', true);
+  const saved = cookie;
+  cookie = saved.replace(/=.*/, '=' + 'a'.repeat(64));
+  assert.equal((await call('/api/admin/state')).status, 401); step('jeton inventé refusé', true);
+  cookie = saved;
+}
 
 r = await call('/api/admin/projects', 'POST', { name: 'Essai A', environment: 'Test', origin: 'https://a.example.org' });
 assert.equal(r.status, 201); const a = r.data;
@@ -83,5 +97,8 @@ r = await call(`/api/admin/projects/${a.id}/analytics`, 'POST', { rows: [{ date:
 assert.equal(r.status, 200); assert.equal(r.data.analytics.length, 1); step('import de statistiques', true);
 r = await call(`/api/admin/projects/${a.id}/history/1`); assert.equal(r.status, 200); assert.equal(r.data.number, 1); step('export de version', true);
 r = await call('/api/admin/state'); assert.ok(r.data.projects.length >= 3); assert.ok(r.data.languages.en); step('état administrateur', true);
-assert.equal((await call('/api/admin/logout', 'POST', {})).status, 200); assert.equal((await call('/api/admin/state')).status, 401); step('déconnexion', true);
+const before = cookie;
+assert.equal((await call('/api/admin/logout', 'POST', {})).status, 200);
+cookie = before;
+assert.equal((await call('/api/admin/state')).status, 401); step('déconnexion : le jeton est révoqué côté serveur', true);
 console.log('Tous les tests API sont passés.');

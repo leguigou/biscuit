@@ -255,7 +255,8 @@ final class Projects
         }
         // Options de présentation : la première valeur de chaque liste est la valeur par défaut, non stockée.
         foreach (['layout' => ['stacked', 'bar'], 'font' => ['system', 'site', 'serif'], 'reopenMode' => ['always', 'until-choice', 'never'],
-            'reopenStyle' => ['label', 'icon']] as $key => $allowed) {
+            'reopenStyle' => ['label', 'icon'], 'position' => ['bottom-right', 'bottom-left', 'bottom-center', 'center', 'top-center'],
+            'logoPosition' => ['right', 'left', 'top', 'top-center', 'bottom']] as $key => $allowed) {
             $value = $input[$key] ?? '';
             if ($value !== '' && $value !== $allowed[0]) {
                 if (!in_array($value, $allowed, true)) {
@@ -267,7 +268,11 @@ final class Projects
         if (($logo = self::link($input['logo'] ?? '')) !== '') {
             $result['logo'] = $logo;
         }
-        foreach (['radius' => [0, 28], 'padding' => [10, 24], 'panelRadius' => [0, 28], 'width' => [320, 640]] as $key => [$min, $max]) {
+        // Voile sombre derrière la fenêtre centrée : la page reste visible, le choix reste libre.
+        if (in_array($input['backdrop'] ?? false, [true, 'on', 'true'], true)) {
+            $result['backdrop'] = true;
+        }
+        foreach (['radius' => [0, 28], 'padding' => [10, 24], 'panelRadius' => [0, 28], 'width' => [320, 640], 'logoHeight' => [20, 96]] as $key => [$min, $max]) {
             if (array_key_exists($key, $input)) {
                 if (!is_int($input[$key]) || $input[$key] < $min || $input[$key] > $max) {
                     throw new HttpError(400, 'Dimensions du bouton hors limites.');

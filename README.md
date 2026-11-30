@@ -40,6 +40,7 @@ Ouvrez .env et définissez au minimum les valeurs suivantes. Pour le mot de pass
 
     APP_URL=https://biscuit.example.org
     ADMIN_PASSWORD=remplacer-par-un-secret-long
+    ADMIN_SESSION_DAYS=30
     DB_DRIVER=mysql
     DB_HOST=127.0.0.1
     DB_PORT=3306
@@ -65,7 +66,7 @@ Préparez un hôte HTTPS avec votre nom de domaine et votre certificat. Copiez l
 
 Depuis la version 0.3.0, chaque projet, publication et preuve est stocké dans sa propre ligne de base (tables biscuit_projects, biscuit_revisions, biscuit_audits). Sur une instance 0.2.x, install migre automatiquement l’ancien état et le laisse intact dans biscuit_state comme sauvegarde. Sauvegardez la base avant cette mise à jour.
 
-Ouvrez APP_URL et connectez-vous avec ADMIN_PASSWORD. Une installation neuve sans mode de démonstration vous invite à créer votre premier projet. Indiquez ses origines autorisées, son responsable, sa politique de confidentialité et le contact public du DPO si applicable.
+Ouvrez APP_URL et connectez-vous avec ADMIN_PASSWORD. La connexion reste active ADMIN_SESSION_DAYS jours (30 par défaut, de 1 à 90) sur ce navigateur. « Se déconnecter » la révoque immédiatement. Changer ADMIN_PASSWORD déconnecte tous les appareils, ce qui est utile en cas de perte d’un poste. Une installation neuve sans mode de démonstration vous invite à créer votre premier projet. Indiquez ses origines autorisées, son responsable, sa politique de confidentialité et le contact public du DPO si applicable.
 
 ## Essai local
 
@@ -86,7 +87,7 @@ Pour reprendre un brouillon de l’ancien prototype, la commande install --impor
 
 Pour rouvrir les préférences depuis le pied de page, utilisez un lien <a href="#biscuit-preferences">Gérer mes cookies</a> ou ajoutez data-biscuit-preferences à un bouton. Le lien fonctionne aussi lorsqu’il est cliqué avant la fin du chargement de Biscuit ou depuis une autre page, par exemple /mentions-legales#biscuit-preferences : la fenêtre s’ouvre au chargement et l’ancre est retirée de l’adresse. Évitez les liens javascript:, bloqués par certaines politiques CSP et inopérants avant le chargement du script.
 
-L’écran Apparence règle les couleurs de la fenêtre pour chaque thème (fond, texte, liens et interrupteurs, boutons), avec un nuancier et une pipette dans les navigateurs compatibles, la disposition (empilée ou barre de trois boutons), la police, le logo, la largeur, les arrondis et le bouton de réouverture. Ce bouton peut rester visible, n’apparaître que tant qu’aucun choix n’est enregistré, ou être remplacé par le lien du site. Dans les deux derniers cas, gardez un lien de gestion des cookies sur toutes les pages. L’écran Bannière permet de modifier tous les textes et libellés. Une modification de texte change la portée et redemande le consentement après publication, une modification d’apparence non.
+L’écran Apparence règle les couleurs de la fenêtre pour chaque thème (fond, texte, liens et interrupteurs, boutons), avec un nuancier et une pipette dans les navigateurs compatibles, la disposition (empilée ou barre de trois boutons), la police, le logo, la largeur, les arrondis et le bouton de réouverture. Ce bouton peut rester visible, n’apparaître que tant qu’aucun choix n’est enregistré, ou être remplacé par le lien du site. Dans les deux derniers cas, gardez un lien de gestion des cookies sur toutes les pages. La fenêtre peut se placer en bas à gauche, au centre ou à droite, en haut au centre, ou au centre de la page avec un voile facultatif ; le logo se place à gauche, à droite, au-dessus (aligné ou centré) ou sous le titre. L’écran Bannière permet de modifier tous les textes et libellés. Les textes longs acceptent une mise en forme simple, via la barre d’outils ou en saisie directe : **gras**, *italique* et __souligné__. Aucun HTML n’est interprété. Une modification de texte change la portée et redemande le consentement après publication, une modification d’apparence non.
 
 Le chargeur, le runtime et la feuille de style publics sont servis avec un cache de cinq minutes, la configuration avec un cache privé d’une minute. Une publication peut donc mettre quelques minutes à atteindre tous les visiteurs. Les intégrations JavaScript peuvent utiliser BiscuitConsent.isAllowed('finalite'), BiscuitConsent.isServiceAllowed('partenaire') et BiscuitConsent.subscribe(callback). L’absence d’autorisation doit bloquer les chargements facultatifs. Les cookies HttpOnly, les traitements serveur et les effets déjà produits par un SDK demandent un traitement propre au site ou au fournisseur.
 

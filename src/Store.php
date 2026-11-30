@@ -303,6 +303,27 @@ final class Store
 
     /* ---------- Connexion ---------- */
 
+    public function createSession(string $hash, int $expires, string $passwordTag): void
+    {
+        $this->pdo->prepare('DELETE FROM biscuit_admin_sessions WHERE expires_at < ?')->execute([time()]);
+        $this->pdo->prepare('INSERT INTO biscuit_admin_sessions (token_hash, password_tag, created_at, expires_at) VALUES (?, ?, ?, ?)')
+            ->execute([$hash, $passwordTag, time(), $expires]);
+    }
+
+    /** Connexion valide : jeton connu, non expiré et émis avec le mot de passe actuel. */
+    public function validSession(string $hash, string $passwordTag): bool
+    {
+        $query = $this->pdo->prepare('SELECT password_tag, expires_at FROM biscuit_admin_sessions WHERE token_hash=?');
+        $query->execute([$hash]);
+        $row = $query->fetch();
+        return $row && (int) $row['expires_at'] > time() && hash_equals($row['password_tag'], $passwordTag);
+    }
+
+    public function deleteSession(string $hash): void
+    {
+        $this->pdo->prepare('DELETE FROM biscuit_admin_sessions WHERE token_hash=?')->execute([$hash]);
+    }
+
     public function authenticate(string $key, string $password, string $expected): int
     {
         return $this->transaction(function () use ($key, $password, $expected): int {

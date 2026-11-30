@@ -326,6 +326,9 @@
     const appearance = config.appearance || {};
     const hex = value => /^#[a-f\d]{6}$/i.test(value || '');
     ui.dataset.side = appearance.side || 'right';
+    ui.dataset.position = appearance.position || (appearance.side === 'left' ? 'bottom-left' : 'bottom-right');
+    ui.dataset.logo = appearance.logoPosition || 'right';
+    ui.dataset.backdrop = String(appearance.backdrop === true && ui.dataset.position === 'center');
     ui.dataset.layout = appearance.layout || 'stacked';
     ui.dataset.icon = appearance.reopenStyle === 'icon' ? 'true' : 'false';
     ui.removeAttribute('style');
@@ -340,7 +343,7 @@
         if (hex(appearance[key + suffix])) ui.style.setProperty('--' + variable + '-' + theme, appearance[key + suffix]);
       }
     }
-    for (const key of ['radius', 'padding', 'panelRadius', 'width']) {
+    for (const key of ['radius', 'padding', 'panelRadius', 'width', 'logoHeight']) {
       if (Number.isInteger(appearance[key])) ui.style.setProperty('--' + key, appearance[key] + 'px');
     }
     if (appearance.font === 'site') ui.style.setProperty('--font', getComputedStyle(document.body).fontFamily);
@@ -364,8 +367,18 @@
     }
     return svg;
   }
+  // Mise en forme simple et sûre : **gras**, *italique*, __souligné__. Le texte est inséré en textContent, jamais en HTML.
+  function rich(tag, text) {
+    const element = node(tag);
+    for (const part of String(text).split(/(\*\*[^*\n]+\*\*|__[^_\n]+__|\*[^*\n]+\*)/)) {
+      if (!part) continue;
+      const kind = part.startsWith('**') ? 'strong' : part.startsWith('__') ? 'u' : part.length > 2 && part.startsWith('*') ? 'em' : null;
+      element.append(kind ? node(kind, part.slice(kind === 'em' ? 1 : 2, kind === 'em' ? -1 : -2)) : document.createTextNode(part));
+    }
+    return element;
+  }
   function paragraphs(text) {
-    return String(text).split(/\n\s*\n/).map(part => part.trim()).filter(Boolean).map(part => node('p', part));
+    return String(text).split(/\n\s*\n/).map(part => part.trim()).filter(Boolean).map(part => rich('p', part));
   }
   function render() {
     // Textes personnalisés de la langue affichée, complétés par les textes par défaut de cette même langue.
@@ -392,6 +405,8 @@
     const header = node('div', '', 'head');
     const title = node('h2', texts.title);
     title.id = 'biscuit-title';
+    const backdrop = node('div', '', 'backdrop');
+    backdrop.hidden = true;
     const logo = node('img', '', 'logo');
     logo.alt = '';
     logo.referrerPolicy = 'no-referrer';
@@ -409,8 +424,8 @@
     const necessaryHead = node('div', '', 'purpose-head');
     necessaryHead.append(node('strong', texts.necessaryTitle), node('span', dict.always, 'always'));
     necessary.append(necessaryHead);
-    if (texts.necessarySubtitle) necessary.append(node('p', texts.necessarySubtitle));
-    necessary.append(node('p', texts.necessary));
+    if (texts.necessarySubtitle) necessary.append(rich('p', texts.necessarySubtitle));
+    necessary.append(rich('p', texts.necessary));
     const essential = config.services.filter(s => s.purpose === 'necessary');
     if (essential.length) {
       const list = node('ul');
@@ -439,7 +454,7 @@
       const { label, input } = switchControl(purposeText(purpose, 'name'), 'purpose-head');
       const serviceInputs = [];
       inputs.set(purpose.id, { input, serviceInputs });
-      item.append(label, node('p', purposeText(purpose, 'description')));
+      item.append(label, rich('p', purposeText(purpose, 'description')));
       const services = servicesByPurpose.get(purpose.id);
       if (services.length) {
         const list = node('ul');
@@ -496,6 +511,7 @@
       reopen.hidden = mode === 'never' || (mode === 'until-choice' ? !pending : !panel.hidden);
       reopen.setAttribute('aria-expanded', String(!panel.hidden));
       ui.dataset.stacked = String(!reopen.hidden && !panel.hidden);
+      backdrop.hidden = panel.hidden;
     }
     function openPanel(focus) {
       panel.hidden = false;
@@ -545,7 +561,7 @@
     });
     panel.append(header, body, choices, links, actions);
     window.addEventListener('biscuit:close', hide);
-    ui.append(panel, reopen);
+    ui.append(backdrop, panel, reopen);
     document.body.append(container);
     open = () => openPanel(true);
     document.addEventListener('click', event => {

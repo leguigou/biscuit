@@ -37,6 +37,12 @@ CREATE TABLE IF NOT EXISTS biscuit_audit_images (
     project_id VARCHAR(24) NOT NULL,
     image MEDIUMBLOB NOT NULL
 );
+CREATE TABLE IF NOT EXISTS biscuit_admin_sessions (
+    token_hash VARCHAR(64) PRIMARY KEY,
+    password_tag VARCHAR(64) NOT NULL,
+    created_at BIGINT NOT NULL,
+    expires_at BIGINT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS biscuit_login_attempts (
     ip_key VARCHAR(64) PRIMARY KEY,
     expires_at BIGINT NOT NULL,

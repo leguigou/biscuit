@@ -35,6 +35,19 @@ final class Config
         return Projects::origin(strtolower($url));
     }
 
+    /** Durée de la connexion au back-office, en jours (ADMIN_SESSION_DAYS, 30 par défaut, de 1 à 90). */
+    public function sessionDays(): int
+    {
+        $days = (int) ($this->get('ADMIN_SESSION_DAYS', '30') ?: 30);
+        return max(1, min(90, $days));
+    }
+
+    /** Empreinte du mot de passe liée aux connexions : changer ADMIN_PASSWORD déconnecte tous les appareils. */
+    public function passwordTag(): string
+    {
+        return hash_hmac('sha256', 'biscuit-admin-session', $this->password());
+    }
+
     public function password(): string
     {
         $password = $this->get('ADMIN_PASSWORD');

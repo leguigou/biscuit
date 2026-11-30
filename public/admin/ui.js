@@ -18,6 +18,14 @@ export const field = (label, name, value = '', options = {}, help = '') =>
   html`<label class="field"><span class="field-label">${label}</span><input name="${name}" value="${value ?? ''}"${attrs(options)}>${hint(help)}</label>`;
 export const area = (label, name, value = '', options = {}, help = '') =>
   html`<label class="field"><span class="field-label">${label}</span><textarea name="${name}"${attrs(options)}>${value ?? ''}</textarea>${hint(help)}</label>`;
+/** Zone de texte avec mise en forme simple : **gras**, *italique*, __souligné__ (interprétés par la bannière, jamais en HTML). */
+export const richArea = (label, name, value = '', options = {}, help = '') =>
+  html`<div class="field"><span class="field-label">${label}</span><div class="rich"><div class="rich-toolbar" role="toolbar" aria-label="${'Mise en forme · ' + label}">
+    <button type="button" data-format="bold" data-target="${name}" title="Gras (**texte**)" aria-label="Gras"><strong>G</strong></button>
+    <button type="button" data-format="italic" data-target="${name}" title="Italique (*texte*)" aria-label="Italique"><em>I</em></button>
+    <button type="button" data-format="underline" data-target="${name}" title="Souligné (__texte__)" aria-label="Souligné"><u>S</u></button>
+    <span class="rich-hint">**gras** · *italique* · __souligné__</span></div>
+    <textarea name="${name}" aria-label="${label}"${attrs(options)}>${value ?? ''}</textarea></div>${hint(help)}</div>`;
 export const select = (label, name, options, current, help = '') =>
   html`<label class="field"><span class="field-label">${label}</span><span class="select"><select name="${name}">${options.map(([key, text]) =>
     html`<option value="${key}"${String(key) === String(current ?? '') ? html` selected` : ''}>${text}</option>`)}</select>${icon('chevron', 'icon select-caret')}</span>${hint(help)}</label>`;
@@ -125,6 +133,20 @@ export function enhance(root) {
         text.value = sRGBHex.toLowerCase();
         text.dispatchEvent(new Event('input', { bubbles: true }));
       } catch {}
+    });
+  }
+  // Mise en forme : entoure la sélection des marqueurs, ou insère un exemple si rien n’est sélectionné.
+  const markers = { bold: '**', italic: '*', underline: '__' };
+  for (const button of root.querySelectorAll('[data-format]')) {
+    button.addEventListener('click', () => {
+      const area = button.closest('.rich').querySelector('textarea');
+      const mark = markers[button.dataset.format];
+      const { selectionStart: start, selectionEnd: end, value } = area;
+      const inner = value.slice(start, end) || 'texte';
+      area.value = value.slice(0, start) + mark + inner + mark + value.slice(end);
+      area.focus();
+      area.setSelectionRange(start + mark.length, start + mark.length + inner.length);
+      area.dispatchEvent(new Event('input', { bubbles: true }));
     });
   }
   for (const slider of root.querySelectorAll('input[type=range]')) {
