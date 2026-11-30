@@ -363,6 +363,8 @@
         ui.style.setProperty('--button-' + theme, color);
         ui.style.setProperty('--text-' + theme, textColor(color));
       }
+      // Texte des boutons : couleur choisie, sinon noir ou blanc selon le contraste.
+      if (hex(appearance['buttonText' + suffix])) ui.style.setProperty('--text-' + theme, appearance['buttonText' + suffix]);
       for (const [key, variable] of [['bg', 'bg'], ['text', 'fg'], ['accent', 'accent']]) {
         if (hex(appearance[key + suffix])) ui.style.setProperty('--' + variable + '-' + theme, appearance[key + suffix]);
       }
@@ -643,20 +645,31 @@
       }
       const actions = node('div', '', 'actions');
       const save = button(texts.save, () => record(), 'equal save');
+      const reject = button(texts.reject, () => record(false), 'equal reject');
+      // Après « Personnaliser », « Retour » remplace « Tout refuser » (toujours proposé sur l’accueil).
+      const showHome = focus => {
+        choices.hidden = true;
+        save.hidden = true;
+        back.hidden = true;
+        options.hidden = false;
+        reject.hidden = false;
+        if (focus) title.focus();
+      };
+      const back = button(texts.back, () => showHome(true), 'equal back');
       const options = button(texts.customize, () => {
         choices.hidden = false;
         options.hidden = true;
+        reject.hidden = true;
+        back.hidden = false;
         save.hidden = false;
         inputs.values().next().value?.input.focus();
       }, 'equal customize');
-      actions.append(button(texts.reject, () => record(false), 'equal reject'), options, save, button(texts.accept, () => record(true), 'equal accept'));
+      actions.append(back, reject, options, save, button(texts.accept, () => record(true), 'equal accept'));
       panel.append(header, body, choices, links, actions);
       openPanel = focus => {
         panel.hidden = false;
         close.hidden = !choice;
-        choices.hidden = true;
-        save.hidden = true;
-        options.hidden = false;
+        showHome(false);
         load();
         syncReopen();
         if (focus) title.focus();
