@@ -103,7 +103,7 @@ Dans Consent Mode v2, associez les quatre signaux à leurs finalités ou à leur
 
 Pour GTM, configurez setDefaultConsentState lors de l’initialisation du consentement, puis updateConsentState avec biscuitConsent lors de biscuit_consent. Configurez aussi les contrôles propres à chaque balise avec biscuitPurposes ou biscuitServices. Vérifiez le conteneur réel avant mise en production. Pour Microsoft UET et Clarity, utilisez une intégration manuelle et la recette spécifique au fournisseur.
 
-Dans **Bannière**, chaque finalité indique le nombre de services associés. Dans le parcours par étapes, **Services de l’aperçu** suit la fenêtre affichée. Sélectionnez une finalité pour y ajouter un service du catalogue, y déplacer une fiche existante, ou activer, désactiver et modifier un service du brouillon. Une finalité sans service actif peut rester masquée dans la simulation. Les changements sont servis aux visiteurs après publication.
+Dans **Bannière**, chaque finalité indique le nombre de services associés. Dans le parcours par étapes, **Services de l’aperçu** suit la fenêtre affichée. Sélectionnez une finalité pour y ajouter un service du catalogue, y déplacer une fiche existante, ou activer, désactiver et modifier un service du brouillon. **Activer le choix par service** ajoute un interrupteur pour chaque service actif dans l’aperçu. Une finalité sans service actif peut rester masquée dans la simulation. Les changements sont servis aux visiteurs après publication.
 
 ## Journal de recette
 

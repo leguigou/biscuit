@@ -16,7 +16,7 @@ Ce guide s’applique à tout le dépôt. Biscuit est un gestionnaire de consent
 
 L’extranet conserve les saisies lors des changements de thème, de la bascule « Réglages / Aperçu » et de l’actualisation du journal. Il demande confirmation avant de quitter un formulaire modifié. L’en-tête affiche l’environnement, la version en ligne et l’état du brouillon. « Enregistrer et relire » enregistre la saisie avant d’ouvrir la revue de publication.
 
-Dans Bannière, les commandes de service de l’aperçu intégré suivent la finalité affichée par le parcours par étapes. Elles permettent d’ajouter des services depuis le catalogue, d’associer des fiches existantes et de modifier leur activation dans le brouillon. Une finalité masquée par onlyUsedPurposes reste sélectionnable pour y ajouter ou réactiver un service.
+Dans Bannière, les commandes de service de l’aperçu intégré suivent la finalité affichée par le parcours par étapes. Elles permettent d’ajouter des services depuis le catalogue, d’associer des fiches existantes et de modifier leur activation dans le brouillon. « Activer le choix par service » ajoute un interrupteur pour chaque service actif de la finalité et conserve la sélection groupée. Une finalité masquée par onlyUsedPurposes reste sélectionnable pour y ajouter ou réactiver un service.
 
 | Écran ou fonction | Comportement |
 | --- | --- |
