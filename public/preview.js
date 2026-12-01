@@ -1,6 +1,9 @@
 const params = new URL(location.href).searchParams;
 const id = params.get('project');
-document.documentElement.dataset.theme = localStorage.getItem('biscuit.admin.theme') === 'light' ? 'light' : 'dark';
+const themeKey = 'biscuit.admin.theme';
+const setTheme = theme => { document.documentElement.dataset.theme = theme === 'light' ? 'light' : 'dark'; };
+try { setTheme(localStorage.getItem(themeKey)); } catch {}
+window.addEventListener('storage', event => { if (event.key === themeKey) setTheme(event.newValue); });
 if (params.has('embedded')) document.body.classList.add('embedded');
 // Langue simulée de la page : la bannière choisit ses textes d’après l’attribut lang, comme sur le site.
 if (/^[a-z]{2}$/.test(params.get('lang') || '')) document.documentElement.lang = params.get('lang');

@@ -1,7 +1,7 @@
 import { html } from '../html.js';
 import { icon } from '../icons.js';
 import { project, rerender, saveDraft } from '../store.js';
-import { action, colorField, field, flash, heading, modal, note, radioCards, range, saveBar, toggle, withForm } from '../ui.js';
+import { action, colorField, field, flash, heading, modal, note, previewEditor, radioCards, range, saveBar, toggle, withForm } from '../ui.js';
 
 export const title = 'Apparence';
 const keys = ['light', 'dark', 'bgLight', 'textLight', 'accentLight', 'bgDark', 'textDark', 'accentDark', 'buttonTextLight', 'buttonTextDark', 'side', 'label', 'layout', 'font', 'reopenMode', 'reopenStyle', 'logo',
@@ -22,8 +22,8 @@ export function view(p) {
     ${colorField('Texte des boutons', 'buttonText' + suffix, style['buttonText' + suffix], defaults[4], 'Automatique', 'Laissez vide : noir ou blanc selon le bouton.')}
     <div class="field contrast-field"><span class="field-label">Lisibilité des boutons</span><span class="contrast" data-contrast="${suffix}" aria-live="polite"></span></div></div></div>`;
   return html`${heading('Apparence', 'Couleurs, mise en page et bouton de réouverture de la fenêtre de consentement.', action('Rétablir les valeurs par défaut', 'reset-appearance', 'btn ghost', 'updates'))}
-    <div class="banner-grid sticky-preview"><section class="card frame-card"><button type="button" class="btn small ghost frame-restart" data-action="restart-preview">${icon('updates')}<span>Recommencer le test</span></button><iframe id="live-preview" title="Aperçu interactif du style" src="${'/preview?project=' + p.id + '&embedded=1'}"></iframe></section>
-    <section class="card"><form id="appearance-form"><h2>${icon('style')}Couleurs</h2>
+    ${previewEditor('/preview?project=' + p.id + '&embedded=1', 'Aperçu interactif du style',
+    html`<form id="appearance-form"><h2>${icon('style')}Couleurs</h2>
       ${note('Cliquez sur une pastille ou sur la pipette pour prélever une couleur à l’écran (logo, site). L’aperçu se met à jour en direct.')}
       ${palette('Thème clair', 'Light', ['#fbfaff', '#221e43', '#5146a8', '#5146a8', '#ffffff'])}${palette('Thème sombre', 'Dark', ['#1e2139', '#f5f2ff', '#a2efd6', '#a2efd6', '#132b32'])}
       ${note('Une seule couleur pour « Tout refuser » et « Tout accepter » : la CNIL exige un effort et une visibilité équivalents. Le texte des boutons s’adapte au contraste.', '', 'shield')}
@@ -51,15 +51,16 @@ export function view(p) {
       ${radioCards('Forme du bouton', 'reopenStyle', [['label', 'Texte', 'Affiche le libellé.'], ['icon', 'Pastille ronde', 'Icône cookie, libellé lu par les lecteurs d’écran.']], style.reopenStyle || 'label', 'two')}
       ${field('Libellé', 'label', style.label, { maxlength: 60, placeholder: 'Gérer mes cookies' })}
       <div class="form-grid">${range('Arrondi du bouton', 'radius', style.radius, 0, 28, 11)}${range('Marge intérieure verticale', 'padding', style.padding, 10, 24, 10)}</div>
-      ${saveBar('Enregistrer l’apparence')}</form></section></div>`;
+      ${saveBar('Enregistrer l’apparence')}</form>`)}`;
 }
 export function bind(root) {
   const form = root.querySelector('#appearance-form');
-  const frame = root.querySelector('#live-preview');
+  const frame = root.querySelector('.frame-card iframe');
   // Envoie les réglages non enregistrés à l’aperçu (même origine) pour un rendu immédiat.
   const push = () => frame.contentWindow?.postMessage({ type: 'biscuit-appearance', appearance: read(form) }, location.origin);
   form.addEventListener('input', push);
   form.addEventListener('change', push);
+  frame.addEventListener('load', push);
   // Contraste texte / bouton (WCAG) : 4,5:1 minimum recommandé pour un texte de cette taille.
   const luminance = hex => hex.slice(1).match(/../g).map(c => parseInt(c, 16) / 255)
     .map(v => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4).reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);

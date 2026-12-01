@@ -14,6 +14,8 @@ Ce guide s’applique à tout le dépôt. Biscuit est un gestionnaire de consent
 
 ## Fonctionnalités
 
+L’extranet conserve les saisies lors des changements de thème, de la bascule « Réglages / Aperçu » et de l’actualisation du journal. Il demande confirmation avant de quitter un formulaire modifié. L’en-tête affiche l’environnement, la version en ligne et l’état du brouillon. « Enregistrer et relire » enregistre la saisie avant d’ouvrir la revue de publication.
+
 | Écran ou fonction | Comportement |
 | --- | --- |
 | Connexion et navigation | Une instance utilise un mot de passe d’administration défini dans .env. La connexion dure ADMIN_SESSION_DAYS jours (30 par défaut, de 1 à 90) : un jeton aléatoire en cookie, dont seule l’empreinte est stockée dans biscuit_admin_sessions. La déconnexion révoque le jeton et un changement d’ADMIN_PASSWORD invalide toutes les connexions. Un bouton bascule tout l’extranet, menu compris, entre thème clair et sombre ; un autre replie le menu sur ses icônes (sur ordinateur). Ces deux préférences sont mémorisées dans ce navigateur. |

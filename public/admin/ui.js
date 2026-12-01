@@ -67,6 +67,14 @@ export const heading = (title, detail, buttons = '') =>
 export const errorBox = () => html`<p class="form-error" role="alert" hidden></p>`;
 export const saveBar = (label = 'Enregistrer') =>
   html`${errorBox()}<div class="form-actions"><button type="submit" class="btn primary">${icon('check')}<span>${label}</span></button></div>`;
+export const previewEditor = (url, title, settings) => html`
+  <div class="preview-editor">
+    <div class="preview-switch">${segmented('Vue de l’éditeur', 'editor-view', [['settings', 'Réglages'], ['preview', 'Aperçu']], 'settings')}</div>
+    <div class="banner-grid sticky-preview">
+      <section class="card frame-card"><button type="button" class="btn small ghost frame-restart" data-action="restart-preview">${icon('updates')}<span>Recommencer le test</span></button><iframe title="${title}" src="${url}"></iframe></section>
+      <section class="card editor-settings">${settings}</section>
+    </div>
+  </div>`;
 export const stat = (label, value, iconName) =>
   html`<div class="card stat"><span class="stat-icon">${icon(iconName)}</span><span>${label}</span><strong>${value}</strong></div>`;
 export const empty = (iconName, text, extra = '') => html`<div class="empty">${icon(iconName, 'icon big')}<p>${text}</p>${extra}</div>`;
@@ -77,17 +85,56 @@ export function flash(message) {
   toast.hidden = false;
   toastTimer = setTimeout(() => { toast.hidden = true; }, 3800);
 }
-/** Soumission d’un formulaire : bouton désactivé pendant l’envoi, erreur affichée dans le formulaire. */
+const draftForms = new WeakMap();
+const formValues = form => JSON.stringify([...new FormData(form)]);
+
+export function draftForm(root) {
+  const form = root.querySelector('main form:has(.form-actions)');
+  const state = draftForms.get(form);
+  return state && { form, dirty: state.initial !== formValues(form), saving: state.saving, save: state.save };
+}
+
+/** Soumission du formulaire et suivi des saisies dans les éditeurs de brouillon. */
 export function withForm(form, submit) {
-  form.addEventListener('submit', async event => {
-    event.preventDefault();
+  const draft = form.querySelector('.form-actions') ? { initial: formValues(form), saving: false } : null;
+  const notify = () => form.dispatchEvent(new Event('draft-status', { bubbles: true }));
+  async function save() {
     const button = form.querySelector('[type=submit]');
     const box = form.querySelector('.form-error');
+    if (button.disabled || !form.reportValidity()) return false;
+    const data = new FormData(form);
     button.disabled = true;
     box.hidden = true;
-    try { await submit(new FormData(form)); }
-    catch (error) { box.textContent = error.message; box.hidden = false; }
-    finally { button.disabled = false; }
+    if (draft) { draft.saving = true; form.inert = true; notify(); }
+    try {
+      await submit(data);
+      if (draft) draft.initial = formValues(form);
+      return true;
+    } catch (error) {
+      box.textContent = error.message;
+      box.hidden = false;
+      return false;
+    } finally {
+      button.disabled = false;
+      if (draft) {
+        draft.saving = false;
+        form.inert = false;
+        notify();
+        if (document.activeElement === document.body) {
+          const current = document.getElementById(form.id);
+          (current?.querySelector(box.hidden ? '[type=submit]' : '.form-error'))?.focus({ preventScroll: box.hidden });
+        }
+      }
+    }
+  }
+  if (draft) {
+    draft.save = save;
+    draftForms.set(form, draft);
+    form.querySelector('.form-error').tabIndex = -1;
+  }
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    void save();
   });
 }
 /**
@@ -96,9 +143,13 @@ export function withForm(form, submit) {
  */
 export function modal(title, inner, label, submit, options = {}) {
   editor.className = options.wide ? 'wide' : '';
-  editor.innerHTML = String(html`<form><header class="dialog-heading"><span class="dialog-icon">${icon(options.icon || 'edit')}</span><h2>${title}</h2><button type="button" class="icon-btn" data-close aria-label="Fermer">${icon('x')}</button></header><div class="dialog-body">${inner}${errorBox()}</div><footer><button type="button" class="btn ghost" data-close>Annuler</button>${label ? html`<button class="btn ${options.danger ? 'danger' : 'primary'}" type="submit">${icon(options.submitIcon || 'check')}<span>${label}</span></button>` : ''}</footer></form>`);
+  editor.innerHTML = String(html`<form><header class="dialog-heading"><span class="dialog-icon">${icon(options.icon || 'edit')}</span><h2 id="editor-title">${title}</h2><button type="button" class="icon-btn" data-close aria-label="Fermer">${icon('x')}</button></header><div class="dialog-body">${inner}${errorBox()}</div><footer><button type="button" class="btn ghost" data-close>${label ? 'Annuler' : 'Fermer'}</button>${label ? html`<button class="btn ${options.danger ? 'danger' : 'primary'}" type="submit">${icon(options.submitIcon || 'check')}<span>${label}</span></button>` : ''}</footer></form>`);
   for (const button of editor.querySelectorAll('[data-close]')) button.onclick = () => editor.close();
-  withForm(editor.querySelector('form'), async data => { await submit(data); editor.close(); rerender(); });
+  if (label) withForm(editor.querySelector('form'), async data => {
+    await submit(data);
+    editor.close();
+    if (options.refresh !== false) rerender();
+  });
   enhance(editor);
   options.after?.(editor);
   editor.showModal();
@@ -106,6 +157,9 @@ export function modal(title, inner, label, submit, options = {}) {
 }
 /** Branche les comportements des composants (dropzones, couleurs, pipette, curseurs) après chaque rendu. */
 export function enhance(root) {
+  for (const switcher of root.querySelectorAll('.preview-switch')) {
+    switcher.addEventListener('change', () => switcher.parentElement.scrollIntoView({ block: 'start' }));
+  }
   for (const zone of root.querySelectorAll('.dropzone')) {
     const input = zone.querySelector('input');
     const label = zone.querySelector('.dropzone-file');

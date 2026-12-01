@@ -1,7 +1,7 @@
 import { html } from '../html.js';
 import { icon } from '../icons.js';
 import { app, project, rerender, saveDraft } from '../store.js';
-import { action, area, callout, checkbox, field, flash, heading, link, modal, note, radioCards, richArea, saveBar, toggle, withForm } from '../ui.js';
+import { action, callout, checkbox, field, flash, heading, link, modal, note, previewEditor, radioCards, richArea, saveBar, toggle, withForm } from '../ui.js';
 
 export const title = 'Bannière';
 const textFields = [
@@ -61,8 +61,8 @@ export function view(p) {
       ['Durée :', 'le choix (accord ou refus) est conservé six mois puis redemandé.']
     ], 'Ces garanties techniques ne remplacent pas l’analyse juridique : la qualification des traceurs et les textes restent sous la responsabilité de l’exploitant.')}</details>
     ${tabs}
-    <div class="banner-grid sticky-preview"><section class="card frame-card"><button type="button" class="btn small ghost frame-restart" data-action="restart-preview">${icon('updates')}<span>Recommencer le test</span></button><iframe title="Aperçu interactif de la bannière" src="${'/preview?project=' + p.id + '&embedded=1&lang=' + current}"></iframe></section>
-    <section class="card"><h2>${icon('banner')}${primary ? 'Textes et thème' : 'Traduction · ' + (names()[current] || current)}</h2><form id="banner-form" data-lang="${current}">${form}${saveBar('Enregistrer et actualiser l’aperçu')}</form></section></div>
+    ${previewEditor('/preview?project=' + p.id + '&embedded=1&lang=' + current, 'Aperçu interactif de la bannière',
+      html`<h2>${icon('banner')}${primary ? 'Textes et thème' : 'Traduction · ' + (names()[current] || current)}</h2><form id="banner-form" data-lang="${current}">${form}${saveBar('Enregistrer et actualiser l’aperçu')}</form>`)}
     <section class="card purpose-list"><div class="section-heading"><h2>${icon('layers')}Finalités facultatives</h2>${action('Ajouter une finalité', 'new-purpose', 'btn', 'plus')}</div>
     ${p.draft.purposes.map(purpose => html`<div class="purpose-row"><div><strong>${purpose.name}${purpose.byService ? html` <span class="pill">Choix par partenaire</span>` : ''}</strong><p>${purpose.description}</p></div>
       <button class="btn small ghost" type="button" data-action="edit-purpose" data-id="${purpose.id}">${icon('edit')}<span>Modifier</span></button></div>`)}</section>`;

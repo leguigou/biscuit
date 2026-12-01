@@ -2,7 +2,6 @@ import { html } from '../html.js';
 import { icon } from '../icons.js';
 import { embedSnippet, project, saveDraft, split, rerender } from '../store.js';
 import { action, area, field, flash, link, saveBar, stat, withForm } from '../ui.js';
-import { publishState } from '../actions.js';
 
 export const title = 'Vue d’ensemble';
 function creationSteps(latest) {
@@ -18,7 +17,7 @@ function creationSteps(latest) {
 export function view(p, latest) {
   const prod = p.environment === 'Production';
   return html`<section class="hero"><div><span class="env-pill${prod ? ' prod' : ''}">${p.environment}</span><h1>${p.name}</h1><p>${p.draft.origins.join(' · ')}</p></div>
-    <div class="hero-status">${publishState(p, latest)}${action('Copier vers un projet', 'copy-project', 'btn ghost light', 'copy')}${link('Prévisualiser la bannière', '/preview?project=' + p.id, 'btn signal', 'eye')}</div></section>
+    <div class="hero-status">${action('Copier vers un projet', 'copy-project', 'btn ghost light', 'copy')}${link('Prévisualiser la bannière', '/preview?project=' + p.id, 'btn signal', 'eye')}</div></section>
     ${creationSteps(latest)}
     <div class="stats">${stat('Services inventoriés', p.draft.services.length, 'services')}${stat('Activés dans le brouillon', p.draft.services.filter(s => s.enabled).length, 'check')}${stat('Audits et observations', p.audits.length, 'audits')}</div>
     <div class="home-grid"><section class="card"><h2>${icon('integration')}Intégration au site</h2><p>Le jeton public identifie le projet. Le script lit uniquement la dernière configuration publiée.</p>
