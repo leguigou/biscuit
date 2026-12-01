@@ -43,6 +43,16 @@ CREATE TABLE IF NOT EXISTS biscuit_admin_sessions (
     created_at BIGINT NOT NULL,
     expires_at BIGINT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS biscuit_consent_log (
+    id VARCHAR(24) PRIMARY KEY,
+    project_id VARCHAR(24) NOT NULL,
+    created_at BIGINT NOT NULL,
+    visitor VARCHAR(16) NOT NULL,
+    status VARCHAR(10) NOT NULL,
+    revision INTEGER NOT NULL,
+    lang VARCHAR(5) NOT NULL,
+    choices TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS biscuit_login_attempts (
     ip_key VARCHAR(64) PRIMARY KEY,
     expires_at BIGINT NOT NULL,

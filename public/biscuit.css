@@ -125,3 +125,5 @@ input:indeterminate+.switch::after{transform:translateX(.55rem)}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 /* Option « couleur au survol de Tout accepter » : seulement au survol ou au focus clavier. */
 .bc .actions .accept:is(:hover,:focus-visible),.bc .actions .accept-all:is(:hover,:focus-visible){color:var(--accept-hover,var(--button-text))}
+/* Identifiant de test (journal de recette des projets Test). */
+.test-id{flex-basis:100%;font:600 .72rem/1.4 ui-monospace,Consolas,monospace;color:var(--muted)}

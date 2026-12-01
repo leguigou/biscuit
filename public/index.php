@@ -145,6 +145,24 @@ try {
         }
         reply(['token' => $demo['token']]);
     }
+    // Journal de recette : la bannière d’un projet Test signale chaque choix (identifiant masqué, aucune IP).
+    if (preg_match('~^/embed/(bc_[a-f0-9]{36})/log$~D', $path, $match) && in_array($method, ['POST', 'OPTIONS'], true)) {
+        $project = $store->projectByToken($match[1]);
+        $revision = $project ? $store->revision($project['id']) : null;
+        if (!$revision || $project['environment'] !== 'Test' || empty($revision['config']['testLog']) || !in_array($origin, $revision['config']['origins'], true)) {
+            throw new HttpError(403, 'Journal indisponible.');
+        }
+        $cors = ['Access-Control-Allow-Origin' => $origin, 'Vary' => 'Origin', 'Access-Control-Allow-Methods' => 'POST', 'Access-Control-Allow-Headers' => 'Content-Type'];
+        if ($method === 'OPTIONS') {
+            reply('', 204, 'text/plain; charset=utf-8', $cors);
+        }
+        $raw = file_get_contents('php://input', false, null, 0, 4097);
+        if ($raw === false || strlen($raw) > 4096) {
+            throw new HttpError(413, 'Entrée trop volumineuse.');
+        }
+        $store->logConsent($project['id'], Projects::logEntry(json_decode($raw, true), $revision));
+        reply('', 204, 'text/plain; charset=utf-8', $cors);
+    }
     if ($method === 'GET' && preg_match('~^/embed/(bc_[a-f0-9]{36})/(config|style\.css|runtime\.js)$~D', $path, $match)) {
         $project = $store->projectByToken($match[1]);
         $revision = $project ? $store->revision($project['id']) : null;
@@ -163,6 +181,9 @@ try {
         }
         $view = $revision['config'];
         unset($view['origins']);
+        if (($project['environment'] ?? '') !== 'Test') {
+            unset($view['testLog']);
+        }
         $view['services'] = Projects::visible($view['services']);
         reply($view + ['scope' => $revision['scope'], 'version' => $revision['number']], 200, 'application/json; charset=utf-8',
             ['Access-Control-Allow-Origin' => $siteOrigin, 'Vary' => 'Origin', 'Cache-Control' => 'private, max-age=60']);
@@ -222,7 +243,7 @@ try {
             return $store->adminProject($project['id']);
         }), 201);
     }
-    if (!preg_match('~^/api/admin/projects/([a-f0-9]{24})/(draft|publish|changes|copy|scan|audits|history|analytics)(?:/([\w-]+))?$~D', $path, $match)) {
+    if (!preg_match('~^/api/admin/projects/([a-f0-9]{24})/(draft|publish|changes|copy|scan|audits|history|analytics|consents)(?:/([\w-]+))?$~D', $path, $match)) {
         throw new HttpError(404, 'Opération inconnue.');
     }
     [, $id, $action] = $match;
@@ -243,6 +264,9 @@ try {
                 'identical' => $last !== null && $last['configHash'] === Projects::hash($project['draft']) && $last['sources'] == Projects::sources(),
                 'scopeChanged' => $last === null || Projects::scope($project['draft']) !== $last['scope'],
                 'changes' => Projects::changes($last['config'] ?? null, $project['draft'])]);
+        }
+        if ($action === 'consents' && $sub === '') {
+            reply(['enabled' => $project['environment'] === 'Test', 'days' => Store::LOG_DAYS, 'entries' => $project['environment'] === 'Test' ? $store->consentLog($id) : []]);
         }
         if ($action === 'history' && ctype_digit($sub)) {
             $revision = $store->revision($id, (int) $sub);
@@ -318,6 +342,8 @@ try {
             }
             $store->updateDraft($targetId, Projects::validate(Projects::copy($project['draft'], $target['draft'], $parts)));
             return $store->adminProject($targetId);
+        } elseif ($method === 'POST' && $action === 'consents') {
+            $store->clearConsentLog($id);
         } elseif ($method === 'POST' && $action === 'analytics') {
             $store->updateAnalytics($id, Projects::analytics($input['rows'] ?? null, $project['analytics']));
         } elseif ($method === 'POST' && $action === 'audits') {

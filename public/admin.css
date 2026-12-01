@@ -523,3 +523,15 @@ td .tip{margin-top:.3rem;color:var(--warn)}
 .catalog-info .tip{color:var(--warn)}
 .catalog-purpose select{min-height:2.3rem;padding-top:.3rem;padding-bottom:.3rem}
 @media (max-width:660px){.catalog-row{grid-template-columns:auto minmax(0,1fr)}.catalog-purpose{grid-column:1/-1}}
+/* Journal de recette */
+:root{--info:#2563c9;--info-soft:#2563c91a}
+:root[data-theme=dark]{--info:#7fb2ff;--info-soft:#7fb2ff1f}
+.stat.info .stat-icon{color:var(--info);background:var(--info-soft)}
+.pill.consent{gap:.4rem;border-color:transparent}
+.pill.consent i{width:.55rem;height:.55rem;border-radius:50%;background:currentColor}
+.pill.consent.accepted{color:var(--success-ink);background:var(--success-bg)}
+.pill.consent.partial{color:var(--info);background:var(--info-soft)}
+.pill.consent.refused{color:var(--danger);background:var(--danger-soft)}
+.visitor{font-size:.85rem;letter-spacing:.04em}
+.choice-list{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:.2rem .7rem;font-size:.82rem}
+.choice-list .yes{color:var(--success-ink)}.choice-list .no{color:var(--danger)}.choice-list .muted{color:var(--muted)}
