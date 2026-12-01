@@ -29,6 +29,7 @@ function previewState(p) {
 }
 
 function serviceList(p, purpose) {
+  const finality = p.draft.purposes.find(item => item.id === purpose);
   const services = p.draft.services.filter(service => service.purpose === purpose);
   const necessary = purpose === 'necessary';
   const stepped = p.draft.appearance?.flow === 'steps';
@@ -36,6 +37,12 @@ function serviceList(p, purpose) {
     : !p.draft.onlyUsedPurposes || services.some(service => service.enabled);
   const canAssign = p.draft.services.some(service => service.purpose !== purpose && service.purpose !== 'necessary');
   return html`
+    ${finality ? html`<div class="preview-choice-mode">
+      <div><strong>Choix du visiteur</strong>
+      <p class="hint">${finality.byService ? 'Chaque service actif a son propre interrupteur.' : 'Un seul interrupteur commande tous les services actifs de cette finalité.'}</p></div>
+      ${action(finality.byService ? 'Revenir au choix global' : 'Activer le choix par service', 'toggle-purpose-choice',
+        finality.byService ? 'btn small ghost' : 'btn small primary', '', { purpose })}
+    </div>` : ''}
     ${!visible ? html`<p class="hint">${necessary ? 'Cette fenêtre apparaît quand un service nécessaire est déclaré.'
       : 'Cette finalité est masquée dans la bannière. Ajoutez ou activez un service pour l’afficher.'}</p>` : ''}
     ${services.length ? html`<ul class="preview-service-list">${services.map(service => html`
@@ -117,7 +124,7 @@ export function view(p) {
     <p class="hint">${p.draft.appearance?.flow === 'steps' ? 'Une fenêtre par finalité dans le parcours visiteur.' : 'Les finalités regroupent les services dans l’écran de personnalisation.'}</p>
     ${p.draft.purposes.map(purpose => {
       const count = p.draft.services.filter(service => service.purpose === purpose.id).length;
-      return html`<div class="purpose-row"><div><strong>${purpose.name}${purpose.byService ? html` <span class="pill">Choix par partenaire</span>` : ''}
+      return html`<div class="purpose-row"><div><strong>${purpose.name}${purpose.byService ? html` <span class="pill">Choix par service</span>` : ''}
         <span class="pill">${count ? count + (count > 1 ? ' services' : ' service') : 'Aucun service'}</span></strong><p>${purpose.description}</p></div>
         <div class="row"><button class="btn small" type="button" data-purpose-services="${purpose.id}">Gérer les services</button>
         ${action('Modifier la finalité', 'edit-purpose', 'btn small ghost', 'edit', { id: purpose.id })}</div></div>`;
@@ -191,6 +198,28 @@ export function bind(root, p) {
     rerender();
   });
 }
+async function togglePurposeChoice(button) {
+  const draft = structuredClone(project().draft);
+  const purpose = draft.purposes.find(item => item.id === button.dataset.purpose);
+  if (!purpose) return;
+  const main = button.closest('main');
+  const focused = document.activeElement === button;
+  purpose.byService = !purpose.byService;
+  main.inert = true;
+  try {
+    await saveDraft(draft);
+    flash(purpose.byService ? 'Choix par service activé dans le brouillon.' : 'Choix global rétabli dans le brouillon.');
+    if (main.isConnected) rerender();
+  } catch (error) {
+    flash(error.message);
+  } finally {
+    main.inert = false;
+    if (focused && document.activeElement === document.body && app.page === 'banner') {
+      document.querySelector('[data-action="toggle-purpose-choice"]')?.focus({ preventScroll: true });
+    }
+  }
+}
+
 function purposeEditor(id) {
   const draft = structuredClone(project().draft);
   const old = draft.purposes.find(p => p.id === id);
@@ -198,7 +227,7 @@ function purposeEditor(id) {
   modal(old ? 'Modifier la finalité' : 'Ajouter une finalité', html`
     ${field('Nom', 'name', old?.name, { required: true, maxlength: 100 })}
     ${richArea('Description pour les visiteurs', 'description', old?.description, { required: true, maxlength: 600, rows: 3 })}
-    ${toggle('byService', 'Choix par partenaire', 'Le visiteur peut autoriser chaque partenaire de cette finalité séparément.', old?.byService)}
+    ${toggle('byService', 'Choix par service', 'Le visiteur peut autoriser chaque service de cette finalité séparément.', old?.byService)}
     ${old ? '' : field('Identifiant pour l’intégration', 'id', '', { required: true, maxlength: 60, pattern: '[a-z0-9\\-]+', placeholder: 'publicite-contextuelle' }, 'Minuscules, chiffres et tirets.')}
     ${deletable ? checkbox('remove', 'Supprimer cette finalité', false, 'danger') : ''}`,
   'Enregistrer', async data => {
@@ -236,6 +265,7 @@ export const actions = {
   'manage-languages': () => languagesEditor(),
   'new-purpose': () => purposeEditor(),
   'edit-purpose': button => purposeEditor(button.dataset.id),
+  'toggle-purpose-choice': togglePurposeChoice,
   'assign-preview-service': button => assignService(button.dataset.purpose),
   'toggle-preview-service': toggleService
 };
