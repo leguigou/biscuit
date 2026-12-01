@@ -202,5 +202,54 @@ await mobile.getByText('En attente du premier choix sur le site de test.').waitF
 assert.deepEqual(errors, []);
 step('journal : actualisation sans perte de saisie ni de focus, état en ligne après publication');
 
+// Gestion des services depuis une fenêtre de l’aperçu intégré.
+await menu.click();
+await mobile.click('[data-page="banner"]');
+const preview = mobile.frameLocator('.frame-card iframe');
+const rails = mobile.locator('#banner-preview-services');
+const purpose = rails.locator('[name=preview-purpose]');
+if (await mobile.locator('[name=editor-view][value=settings]').isChecked()) {
+  await mobile.locator('.preview-switch').getByText('Aperçu', { exact: true }).click();
+}
+await purpose.selectOption('marketing');
+await preview.locator('.home .customize').click();
+await rails.getByText('L’étape Google affiche les signaux de Consent Mode.', { exact: false }).waitFor();
+await preview.locator('.step-actions .next').click();
+await mobile.waitForFunction(() => document.querySelector('[name=preview-purpose]').value === 'analytics');
+await purpose.selectOption('experience');
+await rails.getByRole('button', { name: 'Voir dans l’aperçu' }).click();
+await preview.locator('.step:not([hidden])').getByText('Services externes', { exact: true }).waitFor();
+await rails.getByRole('button', { name: 'Ajouter depuis le catalogue' }).click();
+const catalogue = mobile.getByRole('dialog', { name: 'Ajouter depuis le catalogue' });
+await catalogue.getByText('YouTube', { exact: true }).click();
+assert.equal(await catalogue.locator('[value=youtube]').isChecked(), true);
+assert.equal(await catalogue.evaluate(element => element.scrollTop), 0);
+assert.equal(await catalogue.getByRole('button', { name: 'Ajouter la sélection' }).isVisible(), true);
+await catalogue.getByRole('button', { name: 'Ajouter la sélection' }).click();
+await rails.getByRole('button', { name: 'Modifier YouTube' }).waitFor();
+await preview.locator('.step:not([hidden]) .service-row').getByText('YouTube', { exact: true }).waitFor();
+await rails.getByRole('button', { name: 'Modifier YouTube' }).click();
+const service = mobile.getByRole('dialog', { name: 'Modifier le service' });
+assert.equal(await service.getByLabel('Finalité dans la bannière').inputValue(), 'experience');
+await service.getByLabel('Description courte').fill('Vidéo de démonstration');
+await service.getByRole('button', { name: 'Enregistrer' }).click();
+await preview.locator('.step:not([hidden])').getByText('Vidéo de démonstration', { exact: true }).waitFor();
+await rails.getByRole('button', { name: 'Désactiver YouTube' }).click();
+await rails.getByRole('button', { name: 'Activer YouTube' }).waitFor();
+await preview.locator('.step:not([hidden]) .service-row').getByText('YouTube', { exact: true }).waitFor({ state: 'detached' });
+await preview.locator('.step:not([hidden])').getByText('Services externes', { exact: true }).waitFor();
+
+await purpose.selectOption('marketing');
+await rails.getByRole('button', { name: 'Associer un service existant' }).click();
+const assignment = mobile.getByRole('dialog', { name: 'Associer un service à Publicité' });
+await assignment.getByLabel('Service déclaré').selectOption({ label: 'YouTube · Services externes' });
+await assignment.getByRole('button', { name: 'Associer le service' }).click();
+await rails.getByRole('button', { name: 'Activer YouTube' }).waitFor();
+assert.equal(await purpose.inputValue(), 'marketing');
+const publicConfig = await (await admin.request.get(base + `/embed/${demo.token}/config`, { headers: { Origin: base } })).json();
+assert.ok(!publicConfig.services.some(item => item.code === 'youtube'), 'la configuration publiée conserve sa liste de services');
+assert.deepEqual(errors, []);
+step('aperçu : fenêtre synchronisée, YouTube ajouté sans défilement de la popin, modifié, désactivé et réaffecté dans le brouillon');
+
 await browser.close();
 console.log('Tous les tests navigateur sont passés.');

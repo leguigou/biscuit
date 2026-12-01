@@ -1,7 +1,8 @@
-import { html } from '../html.js';
+import { html, mount } from '../html.js';
 import { icon } from '../icons.js';
 import { app, project, rerender, saveDraft } from '../store.js';
-import { action, callout, checkbox, field, flash, heading, link, modal, note, previewEditor, radioCards, richArea, saveBar, toggle, withForm } from '../ui.js';
+import { action, callout, checkbox, field, flash, heading, link, modal, note, previewEditor, radioCards, richArea, saveBar, select, toggle, withForm } from '../ui.js';
+import { assignService, toggleService } from './services.js';
 
 export const title = 'Bannière';
 const textFields = [
@@ -16,6 +17,53 @@ const pick = keys => textFields.filter(([key]) => keys.includes(key));
 const long = ['message', 'intro', 'necessary', 'googleIntro'];
 const languagesOf = p => p.draft.languages?.length ? p.draft.languages : ['fr'];
 const names = () => app.data.languages;
+let previewConnection;
+
+function previewState(p) {
+  if (app.bannerPreview?.projectId !== p.id) app.bannerPreview = { projectId: p.id, screen: 'home', mode: 'settings' };
+  const state = app.bannerPreview;
+  if (state.purpose !== 'necessary' && !p.draft.purposes.some(purpose => purpose.id === state.purpose)) {
+    state.purpose = p.draft.purposes[0]?.id || 'necessary';
+  }
+  return state;
+}
+
+function serviceList(p, purpose) {
+  const services = p.draft.services.filter(service => service.purpose === purpose);
+  const necessary = purpose === 'necessary';
+  const stepped = p.draft.appearance?.flow === 'steps';
+  const visible = necessary ? !stepped || services.length > 0
+    : !p.draft.onlyUsedPurposes || services.some(service => service.enabled);
+  const canAssign = p.draft.services.some(service => service.purpose !== purpose && service.purpose !== 'necessary');
+  return html`
+    ${!visible ? html`<p class="hint">${necessary ? 'Cette fenêtre apparaît quand un service nécessaire est déclaré.'
+      : 'Cette finalité est masquée dans la bannière. Ajoutez ou activez un service pour l’afficher.'}</p>` : ''}
+    ${services.length ? html`<ul class="preview-service-list">${services.map(service => html`
+      <li><div><strong>${service.name}</strong> <span class="pill ${service.enabled ? 'on' : ''}">${necessary ? 'Déclaratif' : service.enabled ? 'Actif' : 'Inactif'}</span></div>
+        <div class="row">
+          ${necessary ? '' : html`<button class="btn small ghost" type="button" data-action="toggle-preview-service" data-id="${service.id}"
+            aria-label="${(service.enabled ? 'Désactiver ' : 'Activer ') + service.name}">${service.enabled ? 'Désactiver' : 'Activer'}</button>`}
+          <button class="btn small ghost" type="button" data-action="edit-service" data-id="${service.id}" aria-label="${'Modifier ' + service.name}">${icon('edit')}<span>Modifier</span></button>
+        </div></li>`)}</ul>` : html`<p class="hint">Aucun service associé.</p>`}
+    <div class="row">
+      ${necessary ? '' : action('Ajouter depuis le catalogue', 'catalog-services', 'btn small', 'plus', { purpose })}
+      ${!necessary && canAssign ? action('Associer un service existant', 'assign-preview-service', 'btn small ghost', '', { purpose }) : ''}
+      ${visible ? html`<button type="button" class="btn small ghost" data-preview-jump>${icon('eye')}Voir dans l’aperçu</button>` : ''}
+    </div>`;
+}
+
+function previewServices(p, state) {
+  const stepped = p.draft.appearance?.flow === 'steps';
+  const options = p.draft.purposes.map(purpose => [purpose.id, purpose.name]);
+  return html`<section class="card preview-services" id="banner-preview-services" aria-labelledby="banner-preview-services-title">
+    <h2 id="banner-preview-services-title">${icon('services')}Services de l’aperçu</h2>
+    ${select(stepped ? 'Fenêtre de la bannière' : 'Finalité de la bannière', 'preview-purpose',
+      [...options, ['necessary', 'Strictement nécessaires']], state.purpose,
+      stepped ? 'La sélection suit la finalité affichée dans l’aperçu.' : 'Les services sont regroupés par finalité dans l’écran de personnalisation.')}
+    <p class="hint preview-context" data-preview-context role="status" hidden></p>
+    <div data-preview-services>${serviceList(p, state.purpose)}</div>
+  </section>`;
+}
 
 function textInputs(values, placeholders = {}) {
   const input = ([key, label, max]) => long.includes(key)
@@ -31,6 +79,7 @@ function textInputs(values, placeholders = {}) {
 }
 
 export function view(p) {
+  const state = previewState(p);
   const languages = languagesOf(p);
   const current = languages.includes(app.bannerLang) ? app.bannerLang : languages[0];
   const primary = current === languages[0];
@@ -61,13 +110,67 @@ export function view(p) {
       ['Durée :', 'le choix (accord ou refus) est conservé six mois puis redemandé.']
     ], 'Ces garanties techniques ne remplacent pas l’analyse juridique : la qualification des traceurs et les textes restent sous la responsabilité de l’exploitant.')}</details>
     ${tabs}
-    ${previewEditor('/preview?project=' + p.id + '&embedded=1&lang=' + current, 'Aperçu interactif de la bannière',
-      html`<h2>${icon('banner')}${primary ? 'Textes et thème' : 'Traduction · ' + (names()[current] || current)}</h2><form id="banner-form" data-lang="${current}">${form}${saveBar('Enregistrer et actualiser l’aperçu')}</form>`)}
+    ${previewEditor('/preview?project=' + p.id + '&embedded=1&lang=' + current + (state.screen === 'home' ? '' : '&screen=' + encodeURIComponent(state.screen)), 'Aperçu interactif de la bannière',
+      html`<h2>${icon('banner')}${primary ? 'Textes et thème' : 'Traduction · ' + (names()[current] || current)}</h2><form id="banner-form" data-lang="${current}">${form}${saveBar('Enregistrer et actualiser l’aperçu')}</form>`,
+      { services: previewServices(p, state), mode: state.mode })}
     <section class="card purpose-list"><div class="section-heading"><h2>${icon('layers')}Finalités facultatives</h2>${action('Ajouter une finalité', 'new-purpose', 'btn', 'plus')}</div>
-    ${p.draft.purposes.map(purpose => html`<div class="purpose-row"><div><strong>${purpose.name}${purpose.byService ? html` <span class="pill">Choix par partenaire</span>` : ''}</strong><p>${purpose.description}</p></div>
-      <button class="btn small ghost" type="button" data-action="edit-purpose" data-id="${purpose.id}">${icon('edit')}<span>Modifier</span></button></div>`)}</section>`;
+    <p class="hint">${p.draft.appearance?.flow === 'steps' ? 'Une fenêtre par finalité dans le parcours visiteur.' : 'Les finalités regroupent les services dans l’écran de personnalisation.'}</p>
+    ${p.draft.purposes.map(purpose => {
+      const count = p.draft.services.filter(service => service.purpose === purpose.id).length;
+      return html`<div class="purpose-row"><div><strong>${purpose.name}${purpose.byService ? html` <span class="pill">Choix par partenaire</span>` : ''}
+        <span class="pill">${count ? count + (count > 1 ? ' services' : ' service') : 'Aucun service'}</span></strong><p>${purpose.description}</p></div>
+        <div class="row"><button class="btn small" type="button" data-purpose-services="${purpose.id}">Gérer les services</button>
+        ${action('Modifier la finalité', 'edit-purpose', 'btn small ghost', 'edit', { id: purpose.id })}</div></div>`;
+    })}</section>`;
 }
-export function bind(root) {
+export function bind(root, p) {
+  const state = previewState(p);
+  const frame = root.querySelector('.frame-card iframe');
+  const rail = root.querySelector('#banner-preview-services');
+  const selection = rail.querySelector('[name=preview-purpose]');
+  const list = rail.querySelector('[data-preview-services]');
+  const context = rail.querySelector('[data-preview-context]');
+  function selectPurpose(id) {
+    if (![...selection.options].some(option => option.value === id) || state.purpose === id) return;
+    state.purpose = selection.value = id;
+    mount(list, serviceList(p, id));
+  }
+  function showContext() {
+    const message = state.screen === 'google' ? 'L’étape Google affiche les signaux de Consent Mode. Choisissez une finalité pour gérer ses services.' : '';
+    context.hidden = !message;
+    if (context.textContent !== message) context.textContent = message;
+  }
+  previewConnection?.abort();
+  const controller = new AbortController();
+  previewConnection = controller;
+  window.addEventListener('message', event => {
+    if (!frame.isConnected) { controller.abort(); return; }
+    if (event.origin !== location.origin || event.source !== frame.contentWindow || event.data?.type !== 'biscuit-preview-screen') return;
+    const screen = event.data.screen;
+    if (typeof screen !== 'string') return;
+    state.screen = screen;
+    showContext();
+    if (event.data.initial) return;
+    if (screen.startsWith('purpose:')) selectPurpose(screen.slice(8));
+    else if (screen === 'necessary') selectPurpose('necessary');
+  }, { signal: controller.signal });
+  showContext();
+  selection.addEventListener('change', () => selectPurpose(selection.value));
+  root.querySelector('.preview-switch').addEventListener('change', event => { state.mode = event.target.value; });
+  root.addEventListener('click', event => {
+    const manage = event.target.closest('[data-purpose-services]');
+    if (manage) {
+      selectPurpose(manage.dataset.purposeServices);
+      state.mode = 'preview';
+      root.querySelector('[name=editor-view][value=preview]').checked = true;
+      rail.scrollIntoView({ block: 'start' });
+      selection.focus({ preventScroll: true });
+    } else if (event.target.closest('[data-preview-jump]')) {
+      const screen = state.purpose === 'necessary' ? 'necessary' : 'purpose:' + state.purpose;
+      frame.contentWindow.postMessage({ type: 'biscuit-preview-jump', screen }, location.origin);
+      frame.closest('.frame-card').scrollIntoView({ block: 'nearest' });
+    }
+  });
   const form = root.querySelector('#banner-form');
   withForm(form, async data => {
     const p = project();
@@ -132,5 +235,7 @@ export const actions = {
   'banner-lang': button => { app.bannerLang = button.dataset.lang; rerender(); },
   'manage-languages': () => languagesEditor(),
   'new-purpose': () => purposeEditor(),
-  'edit-purpose': button => purposeEditor(button.dataset.id)
+  'edit-purpose': button => purposeEditor(button.dataset.id),
+  'assign-preview-service': button => assignService(button.dataset.purpose),
+  'toggle-preview-service': toggleService
 };

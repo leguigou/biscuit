@@ -657,6 +657,16 @@
     }
     links.append(close);
     if (testLog) links.append(node('small', dict.testId + maskedId, 'test-id'));
+    const embeddedPreview = preview && script.hasAttribute('data-preview-screen') && window.parent !== window;
+    let previewScreen = 'home';
+    let restoringScreen = embeddedPreview;
+    const sendScreen = initial => window.parent.postMessage({ type: 'biscuit-preview-screen', screen: previewScreen, initial }, location.origin);
+    const reportScreen = screen => {
+      if (!embeddedPreview) return;
+      previewScreen = screen;
+      if (!restoringScreen) sendScreen(false);
+    };
+    let showPreviewScreen = () => {};
     let openPanel;
     const informational = config.onlyUsedPurposes === true && !blocks.length && !googleBlock;
     if (informational) {
@@ -665,8 +675,10 @@
       openPanel = focus => {
         panel.hidden = false;
         syncReopen();
+        reportScreen('home');
         if (focus) title.focus();
       };
+      showPreviewScreen = (screen, focus) => { if (screen === 'necessary') openPanel(focus); };
     } else if (!steps) {
       // Parcours sur un écran : finalités dépliées par « Personnaliser ».
       const choices = node('div', '', 'choices');
@@ -686,17 +698,27 @@
         back.hidden = true;
         options.hidden = false;
         reject.hidden = false;
+        reportScreen('home');
         if (focus) title.focus();
       };
       const back = button(texts.back, () => showHome(true), 'equal back');
-      const options = button(texts.customize, () => {
+      const showChoices = (focus, screen = 'choices') => {
         choices.hidden = false;
         options.hidden = true;
         reject.hidden = true;
         back.hidden = false;
         save.hidden = false;
-        inputs.values().next().value?.input.focus();
-      }, 'equal customize');
+        reportScreen(screen);
+        if (focus) {
+          const item = blocks.find(block => 'purpose:' + block.purpose.id === screen)?.item;
+          if (item) item.querySelector('.purpose-head input').focus();
+          else if (screen === 'necessary') {
+            necessaryHead.tabIndex = -1;
+            necessaryHead.focus();
+          } else inputs.values().next().value?.input.focus();
+        }
+      };
+      const options = button(texts.customize, () => showChoices(true), 'equal customize');
       actions.append(back, reject, options, save, button(texts.accept, () => record(true), 'equal accept'));
       panel.append(header, body, choices, links, actions);
       openPanel = focus => {
@@ -707,22 +729,27 @@
         syncReopen();
         if (focus) title.focus();
       };
+      showPreviewScreen = (screen, focus) => {
+        if (screen !== 'choices' && screen !== 'necessary' && !blocks.some(block => 'purpose:' + block.purpose.id === screen)) return;
+        if (panel.hidden) openPanel(false);
+        showChoices(focus, screen);
+      };
     } else {
       // Parcours par étapes : accueil, puis un écran par sujet, avec Retour / J’accepte tout / Suivant.
       const home = node('div', '', 'home');
       const homeActions = node('div', '', 'actions');
       const pages = [];
-      const addStep = (heading, description, content) => {
+      const addStep = (screen, heading, description, content) => {
         const section = node('section', '', 'step');
         const h = node('h2', heading, 'step-title');
         h.tabIndex = -1;
         section.append(h, ...description, content);
         section.hidden = true;
-        pages.push({ section, h });
+        pages.push({ screen, section, h });
       };
-      if (googleBlock) addStep(texts.googleTitle, paragraphs(texts.googleIntro), googleBlock);
-      for (const { purpose, item } of blocks) addStep(purposeText(purpose, 'name'), paragraphs(purposeText(purpose, 'description')), item);
-      if (essential.length) addStep(texts.necessaryTitle, [], necessary);
+      if (googleBlock) addStep('google', texts.googleTitle, paragraphs(texts.googleIntro), googleBlock);
+      for (const { purpose, item } of blocks) addStep('purpose:' + purpose.id, purposeText(purpose, 'name'), paragraphs(purposeText(purpose, 'description')), item);
+      if (essential.length) addStep('necessary', texts.necessaryTitle, [], necessary);
       const stepView = node('div', '', 'steps');
       const progress = node('p', '', 'progress');
       progress.setAttribute('aria-live', 'polite');
@@ -734,10 +761,11 @@
         stepView.hidden = index < 0;
         pages.forEach((page, i) => { page.section.hidden = i !== index; });
         panel.scrollTop = 0;
+        reportScreen(pages[index]?.screen || 'home');
         if (index < 0) { if (focus) title.focus(); return; }
         progress.textContent = dict.step(index + 1, pages.length);
         next.textContent = index === pages.length - 1 ? texts.finish : texts.next;
-        pages[index].h.focus();
+        if (focus) pages[index].h.focus();
       };
       const back = button(texts.back, () => show(current - 1), 'equal back');
       const acceptAll = button(texts.acceptAll, () => record(true), 'equal accept-all');
@@ -755,6 +783,12 @@
         load();
         show(-1, focus);
         syncReopen();
+      };
+      showPreviewScreen = (screen, focus) => {
+        const index = pages.findIndex(page => page.screen === screen);
+        if (index < 0) return;
+        if (panel.hidden) openPanel(false);
+        show(index, focus);
       };
     }
     panel.addEventListener('keydown', event => {
@@ -783,7 +817,12 @@
       // Les couleurs et positions s’appliquent sur place ; un changement de parcours ou de bouton redessine la bannière.
       const structural = ['flow', 'reopenMode', 'reopenStyle', 'label'];
       const listener = event => {
-        if (event.origin !== location.origin || event.data?.type !== 'biscuit-appearance') return;
+        if (event.origin !== location.origin || event.source !== window.parent) return;
+        if (event.data?.type === 'biscuit-preview-jump') {
+          showPreviewScreen(event.data.screen, true);
+          return;
+        }
+        if (event.data?.type !== 'biscuit-appearance') return;
         const before = config.appearance || {};
         config.appearance = event.data.appearance;
         if (structural.some(key => (before[key] || '') !== (config.appearance[key] || ''))) {
@@ -798,6 +837,11 @@
     }
     if (choice || (informational && !preview)) hide();
     else openPanel(false);
+    if (embeddedPreview) {
+      showPreviewScreen(script.dataset.previewScreen, false);
+      restoringScreen = false;
+      sendScreen(true);
+    }
     if (!preview) fromHash();
   }
 })();

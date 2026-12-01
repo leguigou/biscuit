@@ -1,6 +1,6 @@
 import { html } from '../html.js';
 import { icon } from '../icons.js';
-import { project, saveDraft, serviceKey, split } from '../store.js';
+import { app, project, rerender, saveDraft, serviceKey, split } from '../store.js';
 import { action, area, checkbox, field, flash, heading, modal, note, select, toggle } from '../ui.js';
 import { catalog, serviceFromCatalog } from '../catalog.js';
 
@@ -27,7 +27,56 @@ export function bind(root) {
     for (const row of root.querySelectorAll('[data-filter]')) row.hidden = !row.dataset.filter.toLocaleLowerCase('fr').includes(query);
   };
 }
-/** Éditeur de service. prefill : fiche pré-remplie (inventaire), enregistrée comme un nouveau service. */
+async function saveService(draft, existing, updated) {
+  if (existing) {
+    draft.services = updated
+      ? draft.services.map(service => service.id === existing.id ? updated : service)
+      : draft.services.filter(service => service.id !== existing.id);
+    for (const flag of flags) {
+      if (draft.google[flag] === 'service:' + serviceKey(existing)) {
+        draft.google[flag] = updated?.enabled && ['google', 'integration'].includes(updated.kind) ? 'service:' + serviceKey(updated) : '';
+      }
+    }
+  } else draft.services.push(updated);
+  await saveDraft(draft);
+}
+
+export async function toggleService(button) {
+  const p = project();
+  const page = app.page;
+  const draft = structuredClone(p.draft);
+  const existing = draft.services.find(service => service.id === button.dataset.id);
+  if (!existing || existing.purpose === 'necessary') return;
+  button.disabled = true;
+  try {
+    await saveService(draft, existing, { ...existing, enabled: !existing.enabled });
+    flash(existing.enabled ? 'Service désactivé dans le brouillon.' : 'Service activé dans le brouillon.');
+    if (app.page === page && project()?.id === p.id) rerender();
+  } catch (error) {
+    flash(error.message);
+  } finally { button.disabled = false; }
+}
+
+export function assignService(purposeId) {
+  const draft = structuredClone(project().draft);
+  const purpose = draft.purposes.find(item => item.id === purposeId);
+  const available = draft.services.filter(service => service.purpose !== 'necessary' && service.purpose !== purposeId);
+  if (!purpose || !available.length) return;
+  modal('Associer un service à ' + purpose.name, html`
+    <p>Choisissez un service pour le déplacer dans cette finalité du brouillon.</p>
+    ${select('Service déclaré', 'service', available.map(service => {
+      const current = draft.purposes.find(item => item.id === service.purpose);
+      return [service.id, [service.name, current?.name].filter(Boolean).join(' · ')];
+    }), available[0].id)}`,
+  'Associer le service', async data => {
+    const existing = available.find(service => service.id === data.get('service'));
+    if (!existing) throw new Error('Choisissez un service déclaré.');
+    await saveService(draft, existing, { ...existing, purpose: purposeId });
+    flash('Service associé dans le brouillon.');
+  }, { icon: 'services' });
+}
+
+/** Éditeur de service, avec une fiche préremplie en cas d’ajout depuis l’inventaire. */
 export function serviceEditor(id, prefill = null) {
   const draft = structuredClone(project().draft);
   const existing = draft.services.find(s => s.id === id);
@@ -35,8 +84,8 @@ export function serviceEditor(id, prefill = null) {
   modal(existing ? 'Modifier le service' : 'Ajouter un service', html`<div class="form-grid">
       ${field('Nom du service', 'name', s.name, { required: true, maxlength: 200 })}
       ${field('Responsable de traitement', 'controller', s.controller, { required: true, maxlength: 200 }, 'Organisation responsable des données pour cet usage.')}
-      ${select('Finalité', 'purpose', [['', 'Choisir selon l’usage'], ...draft.purposes.map(p => [p.id, p.name]), ['necessary', 'Strictement nécessaire (information)']], s.purpose,
-        'Choisissez ce que le service fait sur votre site. Un service nécessaire sert uniquement une fonction demandée, comme le panier.')}
+      ${select('Finalité dans la bannière', 'purpose', [['', 'Choisir selon l’usage'], ...draft.purposes.map(p => [p.id, p.name]), ['necessary', 'Strictement nécessaire (information)']], s.purpose,
+        'Le service s’affiche dans cette finalité. Dans le parcours par étapes, chaque finalité a sa propre fenêtre.')}
       ${select('Qui charge le service ?', 'kind', Object.entries(kinds).map(([key, text]) => [key, key === 'integration' ? 'Mon site ou GTM (intégration manuelle)' : 'Biscuit · ' + text]), s.kind)}</div>
     <div data-service-manual>${note('Pour une intégration manuelle, votre site ou GTM doit vérifier le choix avant de lancer le service. Cette fiche seule ne bloque pas une balise déjà installée.')}</div>
     <div data-service-necessary>${note('Ce service est présenté pour information sans bouton de consentement. Justifiez son caractère indispensable dans votre documentation.')}</div>
@@ -57,8 +106,7 @@ export function serviceEditor(id, prefill = null) {
     ${existing ? checkbox('remove', 'Supprimer ce service du brouillon', false, 'danger') : ''}</details>`,
   'Enregistrer', async data => {
     let updated;
-    if (data.has('remove')) draft.services = draft.services.filter(item => item.id !== s.id);
-    else {
+    if (!data.has('remove')) {
       const trackers = String(data.get('trackers')).split('\n').filter(line => line.trim()).map(line => {
         const [name, domain = '', duration = '', ...extra] = line.split('|').map(value => value.trim());
         if (extra.length) throw new Error('Saisissez au plus trois champs par traceur, séparés par « | ».');
@@ -68,15 +116,8 @@ export function serviceEditor(id, prefill = null) {
       if (updated.purpose === 'necessary') Object.assign(updated, { enabled: false, kind: 'integration', url: '', target: '' });
       if (updated.kind !== 'iframe') updated.target = '';
       if (updated.kind === 'integration' && s.kind !== 'integration') updated.url = '';
-      if (existing) draft.services = draft.services.map(item => item.id === s.id ? updated : item);
-      else draft.services.push(updated);
     }
-    for (const flag of flags) {
-      if (existing && draft.google[flag] === 'service:' + serviceKey(s)) {
-        draft.google[flag] = updated?.enabled && ['google', 'integration'].includes(updated.kind) ? 'service:' + serviceKey(updated) : '';
-      }
-    }
-    await saveDraft(draft);
+    await saveService(draft, existing, updated);
     flash(prefill ? 'Service ajouté au brouillon.' : 'Brouillon enregistré.');
   }, { icon: 'services', wide: true, after: dialog => {
     const purpose = dialog.querySelector('[name=purpose]');
@@ -110,29 +151,36 @@ export function serviceEditor(id, prefill = null) {
   } });
 }
 /** Catalogue : coche des services courants et choix de leur finalité, ajout groupé au brouillon. */
-function catalogPicker() {
+export function catalogPicker(purposeId) {
   const draft = structuredClone(project().draft);
   const purposes = draft.purposes;
+  const destination = purposes.find(purpose => purpose.id === purposeId);
   const declared = entry => draft.services.some(s => s.code === entry.id || s.name.toLocaleLowerCase('fr') === entry.name.toLocaleLowerCase('fr'));
   const target = entry => purposes.some(p => p.id === entry.purpose) ? entry.purpose : purposes[0]?.id;
   const rows = [...catalog].sort((a, b) => a.name.localeCompare(b.name, 'fr'));
   modal('Ajouter depuis le catalogue', html`
-    <p>Cochez les services utilisés par le site et choisissez leur finalité. Ils sont ajoutés au brouillon, activés en <strong>intégration manuelle</strong> : votre site ou GTM les charge après accord (<code>BiscuitConsent.isServiceAllowed('identifiant')</code>). Vous pourrez ensuite modifier chaque fiche.</p>
+    ${destination ? html`<p>Les services sélectionnés seront ajoutés à <strong>${destination.name}</strong>.</p>` : ''}
+    <p>Cochez les services utilisés par le site. Ils seront activés dans le brouillon en <strong>intégration manuelle</strong>. Votre site ou GTM doit vérifier l’accord avant de les charger.</p>
     ${purposes.length ? '' : note('Créez d’abord une finalité dans l’écran Bannière.', 'warn')}
     <label class="search">${icon('search')}<span class="visually-hidden">Rechercher</span><input type="search" id="catalog-filter" placeholder="Rechercher : Google, Facebook, avis…"></label>
-    <div class="catalog-list">${rows.map(entry => html`<div class="catalog-row" data-filter="${[entry.name, entry.controller, entry.summary, ...entry.aliases].join(' ')}">
-      ${declared(entry) ? html`<span class="pill on">Déjà déclaré</span>` : checkbox('pick', html`<span class="visually-hidden">Ajouter ${entry.name}</span>`, false, 'catalog-check', entry.id)}
-      <div class="catalog-info"><strong>${entry.name}</strong><small>${entry.summary || ''} · ${entry.controller}</small>${entry.note ? html`<small class="tip">${entry.note}</small>` : ''}</div>
-      <span class="select catalog-purpose"><select name="${'purpose:' + entry.id}" aria-label="${'Finalité de ' + entry.name}"${declared(entry) ? html` disabled` : ''}>
-        ${purposes.map(p => html`<option value="${p.id}"${p.id === target(entry) ? html` selected` : ''}>${p.name}</option>`)}</select>${icon('chevron', 'icon select-caret')}</span></div>`)}</div>
+    <div class="catalog-list">${rows.map(entry => {
+      const alreadyAdded = declared(entry);
+      const info = html`<span class="catalog-info"><strong>${entry.name}</strong><small>${entry.summary || ''} · ${entry.controller}</small>${entry.note ? html`<small class="tip">${entry.note}</small>` : ''}</span>`;
+      return html`<div class="catalog-row${destination ? ' fixed-purpose' : ''}" data-filter="${[entry.name, entry.controller, entry.summary, ...entry.aliases].join(' ')}">
+      ${alreadyAdded ? html`<div class="catalog-declared">${info}<span class="pill on">Déjà déclaré</span></div>` : checkbox('pick', info, false, 'catalog-check', entry.id)}
+      ${destination || alreadyAdded ? '' : html`<span class="select catalog-purpose"><select name="${'purpose:' + entry.id}" aria-label="${'Finalité de ' + entry.name}">
+        ${purposes.map(p => html`<option value="${p.id}"${p.id === target(entry) ? html` selected` : ''}>${p.name}</option>`)}</select>${icon('chevron', 'icon select-caret')}</span>`}</div>`;
+    })}</div>
+    <p class="hint" data-catalog-empty hidden>Aucun service ne correspond à la recherche.</p>
     ${note('Descriptions et durées des cookies indicatives : vérifiez-les auprès de chaque partenaire. Hébergez les icônes sur votre domaine si vous en ajoutez.')}`,
   'Ajouter la sélection', async data => {
     const picked = data.getAll('pick');
     if (!picked.length) throw new Error('Cochez au moins un service.');
+    if (!purposes.length) throw new Error('Créez une finalité avant d’ajouter des services.');
     for (const id of picked) {
       const entry = catalog.find(item => item.id === id);
       const service = serviceFromCatalog(entry, [], purposes);
-      Object.assign(service, { purpose: data.get('purpose:' + id) || service.purpose, kind: 'integration', url: '', enabled: true, status: 'déclaré' });
+      Object.assign(service, { purpose: destination?.id || data.get('purpose:' + id) || service.purpose, kind: 'integration', url: '', enabled: true, status: 'déclaré' });
       draft.services.push(service);
     }
     await saveDraft(draft);
@@ -141,12 +189,18 @@ function catalogPicker() {
     const filter = dialog.querySelector('#catalog-filter');
     filter.addEventListener('input', () => {
       const query = filter.value.trim().toLocaleLowerCase('fr');
-      for (const row of dialog.querySelectorAll('.catalog-row')) row.hidden = !row.dataset.filter.toLocaleLowerCase('fr').includes(query);
+      let found = false;
+      for (const row of dialog.querySelectorAll('.catalog-row')) {
+        row.hidden = !row.dataset.filter.toLocaleLowerCase('fr').includes(query);
+        if (!row.hidden) found = true;
+      }
+      dialog.querySelector('[data-catalog-empty]').hidden = found;
+      dialog.querySelector('.catalog-list').hidden = !found;
     });
   } });
 }
 export const actions = {
-  'catalog-services': () => catalogPicker(),
+  'catalog-services': button => catalogPicker(button.dataset.purpose),
   'new-service': () => serviceEditor(),
   'edit-service': button => serviceEditor(button.dataset.id)
 };
