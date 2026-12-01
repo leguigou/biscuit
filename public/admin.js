@@ -194,7 +194,12 @@ root.addEventListener('click', async event => {
   const { action: command, project: id, page: target } = button.dataset;
   if (command === 'restart-preview') {
     // L’aperçu ne mémorise aucun choix : le recharger revient à la première visite.
-    button.closest('.frame-card').querySelector('iframe').contentWindow.location.reload();
+    const frame = button.closest('.frame-card').querySelector('iframe');
+    const url = new URL(frame.src);
+    if (url.searchParams.has('screen')) {
+      url.searchParams.delete('screen');
+      frame.src = url.href;
+    } else frame.contentWindow.location.reload();
     return;
   }
   if (command === 'menu') { setMenu(true); return; }

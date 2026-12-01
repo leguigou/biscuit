@@ -12,6 +12,7 @@ if (/^[a-f\d]{24}$/.test(id || '')) {
   js.src = '/biscuit-preview.js';
   js.dataset.project = id;
   js.dataset.preview = '/api/admin/projects/' + id + '/draft';
+  if (params.has('embedded')) js.dataset.previewScreen = params.get('screen') || 'home';
   document.head.append(js);
   js.addEventListener('load', async () => {
     const state = await window.BiscuitConsent?.ready;

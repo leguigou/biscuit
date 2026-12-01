@@ -19,14 +19,14 @@ export async function api(path, method = 'GET', payload) {
   if (!response.ok) throw new Error(data.error);
   return data;
 }
-export function replaceProject(updated) {
+export function replaceProject(updated, select = true) {
   const index = app.data.projects.findIndex(p => p.id === updated.id);
   if (index < 0) app.data.projects.push(updated);
   else app.data.projects[index] = updated;
-  app.selected = updated.id;
+  if (select) app.selected = updated.id;
 }
 /** Enregistre un brouillon complet ; le serveur refuse si le brouillon a changé entre-temps. */
 export async function saveDraft(config) {
-  replaceProject(await api(endpoint('draft'), 'PUT', { config, expected: project().draftHash }));
+  replaceProject(await api(endpoint('draft'), 'PUT', { config, expected: project().draftHash }), false);
 }
 export const rerender = () => app.render();

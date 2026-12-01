@@ -67,14 +67,19 @@ export const heading = (title, detail, buttons = '') =>
 export const errorBox = () => html`<p class="form-error" role="alert" hidden></p>`;
 export const saveBar = (label = 'Enregistrer') =>
   html`${errorBox()}<div class="form-actions"><button type="submit" class="btn primary">${icon('check')}<span>${label}</span></button></div>`;
-export const previewEditor = (url, title, settings) => html`
-  <div class="preview-editor">
-    <div class="preview-switch">${segmented('Vue de l’éditeur', 'editor-view', [['settings', 'Réglages'], ['preview', 'Aperçu']], 'settings')}</div>
+export const previewEditor = (url, title, settings, { services = '', mode = 'settings' } = {}) => {
+  const frame = html`<section class="card frame-card"><div class="frame-toolbar">
+    ${services ? html`<a href="#banner-preview-services" class="btn small ghost">${icon('services')}Services de l’aperçu</a>` : ''}
+    ${action('Recommencer le test', 'restart-preview', 'btn small ghost frame-restart', 'updates')}
+    </div><iframe title="${title}" src="${url}"></iframe></section>`;
+  return html`<div class="preview-editor">
+    <div class="preview-switch">${segmented('Vue de l’éditeur', 'editor-view', [['settings', 'Réglages'], ['preview', 'Aperçu']], mode)}</div>
     <div class="banner-grid sticky-preview">
-      <section class="card frame-card"><button type="button" class="btn small ghost frame-restart" data-action="restart-preview">${icon('updates')}<span>Recommencer le test</span></button><iframe title="${title}" src="${url}"></iframe></section>
+      ${services ? html`<div class="preview-pane">${frame}${services}</div>` : frame}
       <section class="card editor-settings">${settings}</section>
     </div>
   </div>`;
+};
 export const stat = (label, value, iconName) =>
   html`<div class="card stat"><span class="stat-icon">${icon(iconName)}</span><span>${label}</span><strong>${value}</strong></div>`;
 export const empty = (iconName, text, extra = '') => html`<div class="empty">${icon(iconName, 'icon big')}<p>${text}</p>${extra}</div>`;
