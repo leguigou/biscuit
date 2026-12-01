@@ -13,7 +13,7 @@ export function view(p) {
   return html`${heading('Services', 'Inventoriez les partenaires et associez chaque chargement à une finalité.',
     html`${action('Lancer l’inventaire', 'goto-inventory', 'btn ghost', 'inventory')}${action('Ajouter depuis le catalogue', 'catalog-services', 'btn', 'layers')}${action('Ajouter un service', 'new-service', 'btn primary', 'plus')}`)}
     <section class="card table-card"><div class="table-toolbar"><label class="search">${icon('search')}<span class="visually-hidden">Rechercher un service</span><input id="filter" type="search" placeholder="Rechercher : nom, responsable, finalité…"></label></div>
-    <div class="overflow"><table><thead><tr><th>Service</th><th>Finalité</th><th>Type</th><th>Inventaire</th><th>Exécution</th><th><span class="visually-hidden">Actions</span></th></tr></thead><tbody>
+    <div class="overflow services-table" role="region" aria-label="Liste des services" tabindex="0"><table><thead><tr><th>Service</th><th>Finalité</th><th>Type</th><th>Inventaire</th><th>Exécution</th><th><span class="visually-hidden">Actions</span></th></tr></thead><tbody>
     ${p.draft.services.map(s => html`<tr data-filter="${[s.name, s.code, s.controller, label(s), s.status].join(' ')}"><td><strong>${s.name}</strong><small>${[s.controller, s.code].filter(Boolean).join(' · ')}</small></td>
       <td>${label(s)}</td><td>${kinds[s.kind]}</td><td><span class="pill">${s.status}</span></td>
       <td><span class="pill ${s.enabled ? 'on' : ''}">${s.enabled ? 'Activé' : s.purpose === 'necessary' ? 'Déclaratif' : 'Inactif'}</span></td>

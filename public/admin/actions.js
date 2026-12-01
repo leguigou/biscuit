@@ -4,20 +4,28 @@ import { icon } from './icons.js';
 import { api, app, endpoint, project, replaceProject } from './store.js';
 import { checkbox, field, flash, modal, note, radioCards, select } from './ui.js';
 
-export function publishState(p, latest) {
+export function publishState(latest) {
   if (!latest) return html`<span class="status warn"><i></i>Jamais publié</span>`;
-  return latest.configHash === p.draftHash ? html`<span class="status ok"><i></i>Version ${latest.number} en ligne</span>`
-    : html`<span class="status warn"><i></i>Modifications non publiées</span>`;
+  return html`<span class="status ok"><i></i>Version ${latest.number} en ligne</span>`;
 }
 
 const badge = { ajouté: 'on', supprimé: 'warn', modifié: '' };
-async function publish() {
+async function publish(isReady) {
+  const p = project();
+  const page = app.page;
+  const path = '/api/admin/projects/' + p.id;
   let review;
-  try { review = await api(endpoint('changes')); } catch (error) { flash(error.message); return; }
+  try { review = await api(path + '/changes'); } catch (error) { flash(error.message); return; }
+  if (project() !== p || app.page !== page || document.querySelector('#editor').open || !isReady()) return;
+  if (review.draftHash !== p.draftHash) {
+    flash('Le brouillon a changé. Rechargez la page pour relire la version enregistrée.');
+    return;
+  }
   const sections = Map.groupBy(review.changes, change => change.section);
   const nothing = review.identical;
   modal('Publier la configuration', html`
-    <p>Le projet <strong>${project().name}</strong> servira cette configuration aux origines autorisées. La version précédente reste disponible dans l’historique.</p>
+    <p><strong>${p.name}</strong> <span class="env-pill${p.environment === 'Production' ? ' prod' : ''}">${p.environment}</span></p>
+    <p>${review.first ? 'Aucune version en ligne.' : 'Version ' + review.number + ' actuellement en ligne.'} La publication met à jour la configuration servie aux origines autorisées.</p>
     ${nothing ? note('Le brouillon est identique à la version en ligne : il n’y a rien à publier.')
       : review.first ? note('Première publication : la bannière sera servie aux visiteurs dès que le script est installé.')
       : review.scopeChanged ? note('Ces changements modifient ce que le visiteur accepte : tous les visiteurs devront refaire leur choix.', 'warn', 'warn')
@@ -26,7 +34,7 @@ async function publish() {
       <div class="change-group"><h4>${section}</h4><ul>${items.map(change => html`<li><span class="pill ${badge[change.change] ?? ''}">${change.change}</span><strong>${change.item}</strong>${change.detail ? html`<small>${change.detail}</small>` : ''}</li>`)}</ul></div>`)}</div>`
       : review.first || nothing ? '' : html`<p>La publication inclut des modifications techniques qui ne figurent pas dans le détail.</p>`}`,
   nothing ? '' : 'Publier la version ' + (review.number + 1), async () => {
-    replaceProject(await api(endpoint('publish'), 'POST', { expected: project().draftHash }));
+    replaceProject(await api(path + '/publish', 'POST', { expected: review.draftHash }));
     app.page = 'history';
     flash('Nouvelle version publiée.');
   }, { icon: 'rocket', submitIcon: 'rocket', wide: true });

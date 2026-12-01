@@ -260,13 +260,18 @@ try {
         }
         if ($action === 'changes' && $sub === '') {
             $last = $store->revision($id);
-            reply(['first' => $last === null, 'number' => $last['number'] ?? 0,
-                'identical' => $last !== null && $last['configHash'] === Projects::hash($project['draft']) && $last['sources'] == Projects::sources(),
+            $draftHash = Projects::hash($project['draft']);
+            reply(['first' => $last === null, 'number' => $last['number'] ?? 0, 'draftHash' => $draftHash,
+                'identical' => $last !== null && $last['configHash'] === $draftHash && $last['sources'] == Projects::sources(),
                 'scopeChanged' => $last === null || Projects::scope($project['draft']) !== $last['scope'],
                 'changes' => Projects::changes($last['config'] ?? null, $project['draft'])]);
         }
         if ($action === 'consents' && $sub === '') {
-            reply(['enabled' => $project['environment'] === 'Test', 'days' => Store::LOG_DAYS, 'entries' => $project['environment'] === 'Test' ? $store->consentLog($id) : []]);
+            $enabled = $project['environment'] === 'Test';
+            $published = $enabled ? $store->revision($id) : null;
+            reply(['enabled' => $enabled, 'days' => Store::LOG_DAYS,
+                'publishedVersion' => $published['number'] ?? null, 'publishedEnabled' => !empty($published['config']['testLog']),
+                'entries' => $enabled ? $store->consentLog($id) : []]);
         }
         if ($action === 'history' && ctype_digit($sub)) {
             $revision = $store->revision($id, (int) $sub);
