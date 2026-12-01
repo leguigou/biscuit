@@ -72,6 +72,32 @@ final class Projects
         return array_values(array_filter($services, static fn(array $s): bool => $s['enabled'] || $s['purpose'] === 'necessary'));
     }
 
+    /**
+     * Entrée du journal de recette envoyée par la bannière. Seuls l’identifiant masqué, le statut, les choix par
+     * finalité, la version et la langue sont acceptés ; aucune adresse IP ni donnée du navigateur n’est enregistrée.
+     */
+    public static function logEntry(mixed $input, array $revision): array
+    {
+        if (!is_array($input) || !preg_match('/^[a-f0-9]{4}\*{4}[a-f0-9]{4}$/D', (string) ($input['visitor'] ?? ''))
+            || !in_array($input['status'] ?? '', ['accepted', 'partial', 'refused'], true)) {
+            throw new HttpError(400, 'Entrée de journal invalide.');
+        }
+        $purposes = array_column($revision['config']['purposes'], 'id');
+        $choices = [];
+        foreach (is_array($input['choices'] ?? null) ? $input['choices'] : [] as $id => $value) {
+            if (in_array($id, $purposes, true) && is_bool($value)) {
+                $choices[$id] = $value;
+            }
+        }
+        foreach (['services', 'servicesAccepted', 'signals', 'signalsAccepted'] as $key) {
+            if (is_int($input[$key] ?? null) && $input[$key] >= 0 && $input[$key] <= 500) {
+                $choices['#' . $key] = $input[$key];
+            }
+        }
+        $lang = is_string($input['lang'] ?? null) && preg_match('/^[a-z]{2}$/D', $input['lang']) ? $input['lang'] : '';
+        return ['visitor' => $input['visitor'], 'status' => $input['status'], 'revision' => $revision['number'], 'lang' => $lang, 'choices' => $choices];
+    }
+
     /** Fichiers de la bannière figés à chaque publication. */
     public static function sources(): array
     {
@@ -164,6 +190,9 @@ final class Projects
         }
         if (($old['googleStep'] ?? false) !== ($draft['googleStep'] ?? false)) {
             $add('Consent Mode v2', 'Étape des signaux Google dans la bannière', !empty($draft['googleStep']) ? 'ajouté' : 'supprimé');
+        }
+        if (($old['testLog'] ?? false) !== ($draft['testLog'] ?? false)) {
+            $add('Paramètres', 'Journal de recette des consentements', !empty($draft['testLog']) ? 'ajouté' : 'supprimé');
         }
         if (($old['onlyUsedPurposes'] ?? false) !== ($draft['onlyUsedPurposes'] ?? false)) {
             $add('Finalités', 'Affichage des finalités sans service actif', 'modifié');
@@ -349,6 +378,10 @@ final class Projects
         }
         if (($input['onlyUsedPurposes'] ?? false) === true) {
             $result['onlyUsedPurposes'] = true;
+        }
+        // Journal de recette : n’a d’effet que pour un projet Test (contrôlé à la publication et à la réception).
+        if (($input['testLog'] ?? false) === true) {
+            $result['testLog'] = true;
         }
         $result['purposes'] = array_values($purposes);
         $result['services'] = array_values($services);

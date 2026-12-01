@@ -103,6 +103,10 @@ Dans Consent Mode v2, associez les quatre signaux à leurs finalités ou à leur
 
 Pour GTM, configurez setDefaultConsentState lors de l’initialisation du consentement, puis updateConsentState avec biscuitConsent lors de biscuit_consent. Configurez aussi les contrôles propres à chaque balise avec biscuitPurposes ou biscuitServices. Vérifiez le conteneur réel avant mise en production. Pour Microsoft UET et Clarity, utilisez une intégration manuelle et la recette spécifique au fournisseur.
 
+## Journal de recette
+
+Pour vérifier les parcours pendant une recette, un projet **Test** peut activer le journal de recette (Suivi → Journal de recette, puis publier). Chaque choix fait dans la bannière y apparaît avec la date, un identifiant masqué (ex. a1b2****c9d8), le statut — tout accepté en vert, partiel en bleu, refusé en rouge — le détail par finalité, la version et la langue. L’identifiant complet est généré aléatoirement et reste dans le navigateur du testeur ; il s’affiche en bas de la bannière pour retrouver sa ligne. Aucune adresse IP ni information sur le navigateur n’est enregistrée ; les entrées sont supprimées après 7 jours. Le journal ne peut pas être activé sur un projet Production : conserver les choix des visiteurs réels relèverait d’un registre de consentements à valider avec le DPO.
+
 ## Statistiques et audits
 
 La bannière ne transmet pas d’événements de mesure. L’écran Statistiques importe et exporte des compteurs déjà agrégés par jour et par appareil. Utilisez une ligne globale ou une ventilation par appareil pour une même date. Une ligne du CSV remplace le relevé de même date et de même appareil.

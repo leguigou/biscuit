@@ -96,6 +96,28 @@ r = await call(`/api/admin/projects/${a.id}/audits/${audit.id}`); assert.equal(r
 r = await call(`/api/admin/projects/${a.id}/analytics`, 'POST', { rows: [{ date: '2026-11-30', appareil: 'mobile', affichages: 10, acceptations: 4, partiels: 1, refus: 3 }] });
 assert.equal(r.status, 200); assert.equal(r.data.analytics.length, 1); step('import de statistiques', true);
 r = await call(`/api/admin/projects/${a.id}/history/1`); assert.equal(r.status, 200); assert.equal(r.data.number, 1); step('export de version', true);
+// Journal de recette : projets Test seulement, identifiant masqué, origine autorisée.
+const logEntry = JSON.stringify({ visitor: 'a1b2****c9d8', status: 'partial', choices: { analytics: true }, lang: 'fr' });
+const postLog = (tok, origin, body = logEntry) => fetch(base + `/embed/${tok}/log`, { method: 'POST', headers: { Origin: origin, 'Content-Type': 'text/plain' }, body });
+assert.equal((await postLog(token, 'https://a.example.org')).status, 403); step('journal refusé tant qu’il n’est pas activé et publié', true);
+let withLog = (await call('/api/admin/state')).data.projects.find(p => p.id === a.id);
+const logDraft = structuredClone(withLog.draft); logDraft.testLog = true;
+withLog = (await call(`/api/admin/projects/${a.id}/draft`, 'PUT', { config: logDraft, expected: withLog.draftHash })).data;
+assert.equal((await call(`/api/admin/projects/${a.id}/publish`, 'POST', { expected: withLog.draftHash })).status, 200);
+assert.equal((await postLog(token, 'https://a.example.org')).status, 204);
+assert.equal((await postLog(token, 'https://evil.example')).status, 403);
+assert.equal((await postLog(token, 'https://a.example.org', JSON.stringify({ visitor: '0123456789abcdef', status: 'accepted' }))).status, 400);
+r = await call(`/api/admin/projects/${a.id}/consents`);
+assert.equal(r.data.entries.length, 1); assert.equal(r.data.entries[0].visitor, 'a1b2****c9d8'); assert.equal(r.data.entries[0].status, 'partial');
+step('journal de recette : entrée masquée enregistrée, origine étrangère et identifiant complet refusés', true);
+const prodLog = (await call('/api/admin/state')).data.projects.find(p => p.id === b.id);
+const prodDraft = structuredClone(prodLog.draft); prodDraft.testLog = true;
+const prodSaved = (await call(`/api/admin/projects/${b.id}/draft`, 'PUT', { config: prodDraft, expected: prodLog.draftHash })).data;
+await call(`/api/admin/projects/${b.id}/publish`, 'POST', { expected: prodSaved.draftHash });
+assert.equal((await call(`/embed/${b.token}/config`, 'GET', null, { Origin: 'https://b.example.org' })).data.testLog, undefined);
+assert.equal((await postLog(b.token, 'https://b.example.org')).status, 403); step('journal impossible sur un projet Production', true);
+assert.equal((await call(`/api/admin/projects/${a.id}/consents`, 'POST', {})).status, 200);
+assert.equal((await call(`/api/admin/projects/${a.id}/consents`)).data.entries.length, 0); step('journal vidé', true);
 r = await call('/api/admin/state'); assert.ok(r.data.projects.length >= 3); assert.ok(r.data.languages.en); step('état administrateur', true);
 const before = cookie;
 assert.equal((await call('/api/admin/logout', 'POST', {})).status, 200);

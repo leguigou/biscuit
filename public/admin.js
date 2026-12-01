@@ -16,13 +16,14 @@ import * as analytics from './admin/pages/analytics.js';
 import * as audits from './admin/pages/audits.js';
 import * as inventory from './admin/pages/inventory.js';
 import * as system from './admin/pages/system.js';
+import * as consents from './admin/pages/consents.js';
 
 const root = document.querySelector('#app');
-const pages = { home, services, inventory, banner, style: appearance, google, integration, history, analytics, audits, system };
+const pages = { home, services, inventory, banner, style: appearance, google, integration, history, analytics, audits, system, consents };
 const icons = { home: 'home', services: 'services', inventory: 'inventory', banner: 'banner', style: 'style', google: 'google', integration: 'integration',
-  history: 'history', analytics: 'analytics', audits: 'audits', system: 'updates' };
+  history: 'history', analytics: 'analytics', audits: 'audits', system: 'updates', consents: 'pulse' };
 const groups = [['Pilotage', ['home']], ['Configuration', ['services', 'inventory', 'banner', 'style', 'google']],
-  ['Déploiement', ['integration', 'history']], ['Suivi', ['analytics', 'audits']], ['Système', ['system']]];
+  ['Déploiement', ['integration', 'history']], ['Suivi', ['analytics', 'consents', 'audits']], ['Système', ['system']]];
 const actions = Object.assign({}, shared, ...Object.values(pages).map(page => page.actions || {}));
 const brand = () => html`<div class="brand">${logo}<div><strong>Biscuit</strong><small>Gestion du consentement</small></div></div>`;
 

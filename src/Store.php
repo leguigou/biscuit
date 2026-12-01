@@ -289,6 +289,46 @@ final class Store
         return is_string($image) ? $image : null;
     }
 
+    /* ---------- Journal de recette (projets Test uniquement) ---------- */
+
+    public const LOG_DAYS = 7;
+    public const LOG_MAX = 1000;
+
+    /** Supprime les entrées de plus de 7 jours et garde au plus 1 000 lignes par projet. */
+    private function purgeLog(string $projectId): void
+    {
+        $this->pdo->prepare('DELETE FROM biscuit_consent_log WHERE created_at < ?')->execute([time() - self::LOG_DAYS * 86400]);
+        $query = $this->pdo->prepare('SELECT created_at FROM biscuit_consent_log WHERE project_id=? ORDER BY created_at DESC, id DESC LIMIT 1 OFFSET ' . (self::LOG_MAX - 1));
+        $query->execute([$projectId]);
+        $limit = $query->fetchColumn();
+        if ($limit !== false) {
+            $this->pdo->prepare('DELETE FROM biscuit_consent_log WHERE project_id=? AND created_at < ?')->execute([$projectId, $limit]);
+        }
+    }
+
+    public function logConsent(string $projectId, array $entry): void
+    {
+        $this->purgeLog($projectId);
+        $this->pdo->prepare('INSERT INTO biscuit_consent_log (id, project_id, created_at, visitor, status, revision, lang, choices) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+            ->execute([Projects::id(), $projectId, time(), $entry['visitor'], $entry['status'], $entry['revision'], $entry['lang'], encode($entry['choices'])]);
+    }
+
+    /** @return list<array> Entrées récentes, de la plus récente à la plus ancienne. */
+    public function consentLog(string $projectId, int $limit = 300): array
+    {
+        $this->purgeLog($projectId);
+        $query = $this->pdo->prepare('SELECT * FROM biscuit_consent_log WHERE project_id=? ORDER BY created_at DESC, id DESC LIMIT ' . max(1, min(self::LOG_MAX, $limit)));
+        $query->execute([$projectId]);
+        return array_map(static fn(array $row): array => ['at' => gmdate('Y-m-d\TH:i:s\Z', (int) $row['created_at']), 'visitor' => $row['visitor'],
+            'status' => $row['status'], 'revision' => (int) $row['revision'], 'lang' => $row['lang'],
+            'choices' => json_decode($row['choices'], true) ?: []], $query->fetchAll());
+    }
+
+    public function clearConsentLog(string $projectId): void
+    {
+        $this->pdo->prepare('DELETE FROM biscuit_consent_log WHERE project_id=?')->execute([$projectId]);
+    }
+
     /* ---------- Vue administrateur ---------- */
 
     /** Projet complet tel que l’extranet l’attend : brouillon, métadonnées des publications, preuves. */

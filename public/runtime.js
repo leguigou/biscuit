@@ -22,7 +22,7 @@
   const serviceKey = s => s.code || s.id;
   // Textes par défaut par langue. La langue suit l’attribut lang de la page, parmi celles configurées pour le projet.
   const DICT = {
-    fr: { checkAll: "Tout cocher", back: "Retour", acceptAll: "J’accepte tout", next: "Suivant", finish: "Terminer", step: (n, t) => 'Étape ' + n + ' sur ' + t + '',
+    fr: { testId: 'Identifiant de test : ', checkAll: "Tout cocher", back: "Retour", acceptAll: "J’accepte tout", next: "Suivant", finish: "Terminer", step: (n, t) => 'Étape ' + n + ' sur ' + t + '',
       googleTitle: "Décidez comment Google utilise vos données", googleIntro: "Choisissez comment Google peut collecter et utiliser vos données sur ce site. Vous pouvez modifier ce choix à tout moment.",
       signals: { ad_personalization: ["Personnalisation des publicités", "Autoriser Google à personnaliser les publicités que je vois."], ad_user_data: ["Données utilisateur pour la publicité", "Autoriser l’envoi à Google de mes données d’activité à des fins publicitaires."], ad_storage: ["Stockage publicitaire", "Autoriser Google à enregistrer des informations publicitaires sur mon appareil."], analytics_storage: ["Stockage d’analyse", "Autoriser Google Analytics à mesurer comment j’utilise le site."] },
       title: 'Vos choix de confidentialité', intro: 'Vos choix sont conservés pendant six mois. Vous pouvez les modifier à tout moment.',
@@ -32,7 +32,7 @@
       website: 'Site du partenaire', partnerPolicy: 'Politique de confidentialité', allServices: 'Tous les services de la finalité ',
       message: (c, p) => c + ' utilise des traceurs pour faire fonctionner le site.' + (p ? ' Avec votre accord, ils servent aussi aux finalités suivantes : ' + p + '.' : '') +
         ' Vous pouvez accepter, refuser ou personnaliser vos choix ; refuser n’empêche pas d’utiliser le site.' },
-    en: { checkAll: "Select all", back: "Back", acceptAll: "Accept all", next: "Next", finish: "Finish", step: (n, t) => 'Step ' + n + ' of ' + t + '',
+    en: { testId: 'Test identifier: ', checkAll: "Select all", back: "Back", acceptAll: "Accept all", next: "Next", finish: "Finish", step: (n, t) => 'Step ' + n + ' of ' + t + '',
       googleTitle: "Decide how Google uses your data", googleIntro: "Choose how Google may collect and use your data on this site. You can change this choice at any time.",
       signals: { ad_personalization: ["Ad personalisation", "Allow Google to personalise the ads I see."], ad_user_data: ["User data for advertising", "Allow my activity data to be sent to Google for advertising."], ad_storage: ["Advertising storage", "Allow Google to store advertising information on my device."], analytics_storage: ["Analytics storage", "Allow Google Analytics to measure how I use the site."] },
       title: 'Your privacy choices', intro: 'Your choices are kept for six months. You can change them at any time.',
@@ -42,7 +42,7 @@
       website: 'Partner website', partnerPolicy: 'Privacy policy', allServices: 'All services for ',
       message: (c, p) => c + ' uses trackers to make the site work.' + (p ? ' With your consent, they are also used for: ' + p + '.' : '') +
         ' You can accept, reject or customise your choices; rejecting does not prevent you from using the site.' },
-    de: { checkAll: "Alle auswählen", back: "Zurück", acceptAll: "Alle akzeptieren", next: "Weiter", finish: "Fertig", step: (n, t) => 'Schritt ' + n + ' von ' + t + '',
+    de: { testId: 'Test-Kennung: ', checkAll: "Alle auswählen", back: "Zurück", acceptAll: "Alle akzeptieren", next: "Weiter", finish: "Fertig", step: (n, t) => 'Schritt ' + n + ' von ' + t + '',
       googleTitle: "Entscheiden Sie, wie Google Ihre Daten nutzt", googleIntro: "Wählen Sie, wie Google Ihre Daten auf dieser Website erheben und nutzen darf. Sie können diese Auswahl jederzeit ändern.",
       signals: { ad_personalization: ["Personalisierte Werbung", "Google erlauben, die mir angezeigte Werbung zu personalisieren."], ad_user_data: ["Nutzerdaten für Werbung", "Erlauben, dass meine Aktivitätsdaten zu Werbezwecken an Google gesendet werden."], ad_storage: ["Werbespeicherung", "Google erlauben, Werbeinformationen auf meinem Gerät zu speichern."], analytics_storage: ["Analysespeicherung", "Google Analytics erlauben zu messen, wie ich die Website nutze."] },
       title: 'Ihre Datenschutzeinstellungen', intro: 'Ihre Auswahl wird sechs Monate lang gespeichert. Sie können sie jederzeit ändern.',
@@ -52,7 +52,7 @@
       website: 'Website des Partners', partnerPolicy: 'Datenschutzerklärung', allServices: 'Alle Dienste der Kategorie ',
       message: (c, p) => c + ' verwendet Tracker, damit die Website funktioniert.' + (p ? ' Mit Ihrer Einwilligung dienen sie außerdem folgenden Zwecken: ' + p + '.' : '') +
         ' Sie können zustimmen, ablehnen oder Ihre Auswahl anpassen; eine Ablehnung schränkt die Nutzung der Website nicht ein.' },
-    es: { checkAll: "Marcar todo", back: "Volver", acceptAll: "Aceptar todo", next: "Siguiente", finish: "Terminar", step: (n, t) => 'Paso ' + n + ' de ' + t + '',
+    es: { testId: 'Identificador de prueba: ', checkAll: "Marcar todo", back: "Volver", acceptAll: "Aceptar todo", next: "Siguiente", finish: "Terminar", step: (n, t) => 'Paso ' + n + ' de ' + t + '',
       googleTitle: "Decida cómo usa Google sus datos", googleIntro: "Elija cómo puede Google recopilar y utilizar sus datos en este sitio. Puede cambiar esta elección en cualquier momento.",
       signals: { ad_personalization: ["Personalización de anuncios", "Permitir que Google personalice los anuncios que veo."], ad_user_data: ["Datos de usuario para publicidad", "Permitir el envío a Google de mis datos de actividad con fines publicitarios."], ad_storage: ["Almacenamiento publicitario", "Permitir que Google guarde información publicitaria en mi dispositivo."], analytics_storage: ["Almacenamiento de análisis", "Permitir que Google Analytics mida cómo uso el sitio."] },
       title: 'Sus opciones de privacidad', intro: 'Sus opciones se conservan durante seis meses. Puede modificarlas en cualquier momento.',
@@ -62,7 +62,7 @@
       website: 'Sitio web del socio', partnerPolicy: 'Política de privacidad', allServices: 'Todos los servicios de la finalidad ',
       message: (c, p) => c + ' utiliza rastreadores para que el sitio funcione.' + (p ? ' Con su consentimiento, también se utilizan para: ' + p + '.' : '') +
         ' Puede aceptar, rechazar o personalizar sus opciones; rechazar no le impide utilizar el sitio.' },
-    it: { checkAll: "Seleziona tutto", back: "Indietro", acceptAll: "Accetto tutto", next: "Avanti", finish: "Fine", step: (n, t) => 'Passo ' + n + ' di ' + t + '',
+    it: { testId: 'Identificativo di test: ', checkAll: "Seleziona tutto", back: "Indietro", acceptAll: "Accetto tutto", next: "Avanti", finish: "Fine", step: (n, t) => 'Passo ' + n + ' di ' + t + '',
       googleTitle: "Decidi come Google utilizza i tuoi dati", googleIntro: "Scegli come Google può raccogliere e utilizzare i tuoi dati su questo sito. Puoi modificare questa scelta in qualsiasi momento.",
       signals: { ad_personalization: ["Personalizzazione degli annunci", "Consentire a Google di personalizzare gli annunci che vedo."], ad_user_data: ["Dati utente per la pubblicità", "Consentire l’invio a Google dei miei dati di attività a fini pubblicitari."], ad_storage: ["Archiviazione pubblicitaria", "Consentire a Google di salvare informazioni pubblicitarie sul mio dispositivo."], analytics_storage: ["Archiviazione di analisi", "Consentire a Google Analytics di misurare come uso il sito."] },
       title: 'Le tue scelte sulla privacy', intro: 'Le tue scelte vengono conservate per sei mesi. Puoi modificarle in qualsiasi momento.',
@@ -72,7 +72,7 @@
       website: 'Sito del partner', partnerPolicy: 'Informativa sulla privacy', allServices: 'Tutti i servizi della finalità ',
       message: (c, p) => c + ' utilizza tracker per far funzionare il sito.' + (p ? ' Con il tuo consenso, servono anche per: ' + p + '.' : '') +
         ' Puoi accettare, rifiutare o personalizzare le tue scelte; il rifiuto non ti impedisce di usare il sito.' },
-    nl: { checkAll: "Alles selecteren", back: "Terug", acceptAll: "Alles accepteren", next: "Volgende", finish: "Afronden", step: (n, t) => 'Stap ' + n + ' van ' + t + '',
+    nl: { testId: 'Test-ID: ', checkAll: "Alles selecteren", back: "Terug", acceptAll: "Alles accepteren", next: "Volgende", finish: "Afronden", step: (n, t) => 'Stap ' + n + ' van ' + t + '',
       googleTitle: "Bepaal hoe Google uw gegevens gebruikt", googleIntro: "Kies hoe Google uw gegevens op deze website mag verzamelen en gebruiken. U kunt deze keuze op elk moment wijzigen.",
       signals: { ad_personalization: ["Gepersonaliseerde advertenties", "Google toestaan de advertenties die ik zie te personaliseren."], ad_user_data: ["Gebruikersgegevens voor advertenties", "Toestaan dat mijn activiteitsgegevens voor advertenties naar Google worden verzonden."], ad_storage: ["Advertentieopslag", "Google toestaan advertentie-informatie op mijn apparaat op te slaan."], analytics_storage: ["Analyseopslag", "Google Analytics toestaan te meten hoe ik de website gebruik."] },
       title: 'Uw privacykeuzes', intro: 'Uw keuzes worden zes maanden bewaard. U kunt ze op elk moment wijzigen.',
@@ -515,6 +515,10 @@
       return { li, input };
     };
     let infoCount = 0;
+    const testLog = config.testLog === true;
+    const testId = choice?.id && /^[a-f\d]{16}$/.test(choice.id) ? choice.id
+      : [...crypto.getRandomValues(new Uint8Array(8))].map(byte => byte.toString(16).padStart(2, '0')).join('');
+    const maskedId = testId.slice(0, 4) + '****' + testId.slice(-4);
     const inputs = new Map();
     const signalInputs = new Map();
     const blocks = [];
@@ -610,12 +614,24 @@
         selections.map(([id, { input }]) => [id, all ?? input.checked])) };
       if (services.length) choice.services = Object.fromEntries(services);
       if (signalInputs.size) choice.signals = Object.fromEntries([...signalInputs].map(([flag, input]) => [flag, all ?? input.checked]));
+      if (testLog) choice.id = testId;
       if (!preview) {
         try { localStorage.setItem(storageKey, JSON.stringify(choice)); } catch {}
+        if (testLog) sendTestLog();
       }
       hide();
       if (!reopen.hidden) reopen.focus();
       apply();
+    }
+    // Journal de recette (projets Test) : identifiant aléatoire gardé dans le navigateur, seul son début et sa fin sont envoyés.
+    function sendTestLog() {
+      const services = Object.values(choice.services || {});
+      const signalValues = Object.values(choice.signals || {});
+      const values = [...Object.values(choice.choices), ...services, ...signalValues];
+      const status = values.length && values.every(Boolean) ? 'accepted' : values.some(Boolean) ? 'partial' : 'refused';
+      const body = JSON.stringify({ visitor: maskedId, status, choices: choice.choices, lang,
+        services: services.length, servicesAccepted: services.filter(Boolean).length, signals: signalValues.length, signalsAccepted: signalValues.filter(Boolean).length });
+      fetch(base + '/embed/' + token + '/log', { method: 'POST', body, headers: { 'Content-Type': 'text/plain' }, credentials: 'omit', keepalive: true, referrerPolicy: 'no-referrer' }).catch(() => {});
     }
     function load() {
       for (const [id, { input, serviceInputs }] of inputs) {
@@ -640,6 +656,7 @@
       links.append(contact);
     }
     links.append(close);
+    if (testLog) links.append(node('small', dict.testId + maskedId, 'test-id'));
     let openPanel;
     const informational = config.onlyUsedPurposes === true && !blocks.length && !googleBlock;
     if (informational) {
